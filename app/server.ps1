@@ -231,11 +231,26 @@ public class MiniAssServer
         }
         if (req.Method == "GET" && req.Path == "/api/config")
         {
+            string mdPath = Path.Combine(_configDir, "bayley_4_gross_motor_subtest_ko.md");
+            if (!File.Exists(mdPath) && Directory.Exists(_configDir))
+            {
+                string[] koMds = Directory.GetFiles(_configDir, "*_ko.md");
+                if (koMds.Length > 0) mdPath = koMds[0];
+                else
+                {
+                    string[] anyMds = Directory.GetFiles(_configDir, "*.md");
+                    if (anyMds.Length > 0) mdPath = anyMds[0];
+                }
+            }
+            string mdText = File.Exists(mdPath) ? File.ReadAllText(mdPath, Encoding.UTF8) : "";
+            string mdFile = File.Exists(mdPath) ? Path.GetFileName(mdPath) : "";
+
             string agPath = Path.Combine(_configDir, "action_group.json");
             string mkPath = Path.Combine(_configDir, "motion_ko.json");
             string ag = File.Exists(agPath) ? File.ReadAllText(agPath, Encoding.UTF8) : "{\"actions\":{},\"clusters\":{}}";
             string mk = File.Exists(mkPath) ? File.ReadAllText(mkPath, Encoding.UTF8) : "{}";
-            SendText(ns, 200, "OK", "application/json; charset=utf-8", "{\"action_group\":" + ag + ",\"motion_ko\":" + mk + "}");
+            SendText(ns, 200, "OK", "application/json; charset=utf-8",
+                "{\"markdown_file\":" + JsonStr(mdFile) + ",\"markdown\":" + JsonStr(mdText) + ",\"action_group\":" + ag + ",\"motion_ko\":" + mk + "}");
             return;
         }
         if (req.Method == "GET" && req.Path == "/api/videos")

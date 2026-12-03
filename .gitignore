@@ -1,0 +1,11 @@
+# Excluded data and output directories
+video/
+output/
+ass/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo

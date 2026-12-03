@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bayley GM ASS Annotator</title>
+<style>
+  :root {
+    --bg: #111318;
+    --panel: #191d26;
+    --panel2: #212633;
+    --border: #2c3345;
+    --text: #e6eaf2;
+    --muted: #8b95a8;
+    --accent: #4f8cff;
+    --accent-hover: #6ba0ff;
+    --green: #2ecc71;
+    --yellow: #f1c40f;
+    --red: #e74c3c;
+    --purple: #a78bfa;
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  button, select, input {
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+    outline: none;
+  }
+  button {
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+    white-space: nowrap;
+  }
+  button:hover { background: #2c3345; border-color: #45506b; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.accent2 { background: #3b2d63; border-color: #7c5dfa; color: #e9d5ff; font-weight: 600; }
+  button.accent2:hover { background: #4c3a80; }
+  button.danger { color: #ff7b72; border-color: #5c2b29; }
+  button.danger:hover { background: #3b1d1c; }
+  button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  input:focus, select:focus { border-color: var(--accent); }
+
+  /* Layout */
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand { font-weight: 700; font-size: 14px; color: var(--accent); margin-right: 4px; }
+  .topbar select#videoSelect { min-width: 230px; max-width: 310px; }
+  .topbar input#assNameInput { width: 210px; }
+  .out-prefix {
+    font-size: 11px; color: var(--green);
+    background: rgba(46,204,113,0.12); border: 1px solid rgba(46,204,113,0.35);
+    padding: 3px 6px; border-radius: 4px; font-family: Consolas, monospace;
+  }
+  .dirty-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--yellow);
+    display: none;
+  }
+  .dirty-dot.show { display: inline-block; }
+  .spacer { flex: 1; }
+  .status-pill {
+    font-size: 11px; color: var(--muted);
+    background: var(--bg); padding: 3px 8px; border-radius: 10px;
+    border: 1px solid var(--border);
+    max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .main {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 8px;
+    padding: 8px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Left: Video + Controls + Timeline */
+  .left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .video-wrap {
+    position: relative;
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+  .subtitle-overlay {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff;
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    pointer-events: none;
+    max-width: 92%;
+    border: 1px solid rgba(255,255,255,0.15);
+    display: none;
+  }
+  .subtitle-overlay .sub-desc {
+    font-size: 11px;
+    font-weight: 400;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+  .video-empty { color: var(--muted); text-align: center; padding: 20px; }
+
+  .controls-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .ctrl-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .timecode {
+    font-family: Consolas, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--bg);
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    min-width: 155px;
+    text-align: center;
+  }
+
+  /* Interactive Draggable Multi-Lane Timeline */
+  .timeline-scroll {
+    max-height: 118px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+  }
+  .timeline-wrap {
+    position: relative;
+    min-height: 56px;
+    width: 100%;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+  }
+  .timeline-seg {
+    position: absolute;
+    height: 24px;
+    background: rgba(79, 140, 255, 0.35);
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    font-size: 10.5px;
+    line-height: 22px;
+    padding: 0 7px;
+    color: #dbeafe;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: grab;
+    min-width: 10px;
+  }
+  .timeline-seg:hover {
+    background: rgba(79, 140, 255, 0.55);
+    z-index: 3;
+  }
+  .timeline-seg.selected {
+    background: rgba(46, 204, 113, 0.45);
+    border-color: var(--green);
+    color: #fff;
+    z-index: 4;
+  }
+  .timeline-seg.dragging {
+    cursor: grabbing;
+    opacity: 0.92;
+    box-shadow: 0 0 0 1px #fff;
+    z-index: 10;
+  }
+  .seg-handle {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 6px;
+    cursor: ew-resize;
+    z-index: 2;
+  }
+  .seg-handle.left { left: 0; border-left: 2px solid rgba(255,255,255,0.45); }
+  .seg-handle.right { right: 0; border-right: 2px solid rgba(255,255,255,0.45); }
+  .seg-handle:hover { background: rgba(255,255,255,0.28); }
+
+  .timeline-playhead {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: var(--red);
+    pointer-events: none;
+    z-index: 15;
+  }
+  .timeline-draft {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: var(--yellow);
+    pointer-events: none;
+    z-index: 14;
+    display: none;
+  }
+  .drag-tip {
+    position: fixed;
+    background: rgba(17,19,24,0.95);
+    border: 1px solid var(--green);
+    color: #fff;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 99;
+    display: none;
+  }
+
+  /* Right: Editor + Segment List */
+  .right-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .time-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .time-box {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--bg); padding: 4px 6px; border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .time-box label { color: var(--muted); font-size: 11px; min-width: 26px; }
+  .time-box input { width: 82px; font-family: Consolas, monospace; text-align: center; padding: 3px 4px; }
+  .time-box button { padding: 2px 5px; font-size: 11px; }
+
+  .chips-wrap {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    min-height: 28px; align-items: center;
+    background: var(--bg); padding: 4px 6px; border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 7px; border-radius: 12px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .chip.s2 { background: rgba(46, 204, 113, 0.2); border-color: #2ecc71; color: #86efac; }
+  .chip.s1 { background: rgba(241, 196, 15, 0.2); border-color: #f1c40f; color: #fde047; }
+  .chip.s0 { background: rgba(231, 76, 60, 0.2); border-color: #e74c3c; color: #fca5a5; }
+  .chip .x { opacity: 0.75; font-weight: 700; margin-left: 2px; }
+  .chip .x:hover { opacity: 1; color: #fff; }
+
+  .label-picker { display: flex; gap: 5px; align-items: center; }
+  .label-picker select { flex: 1; min-width: 0; }
+  .label-picker input.custom-num { width: 56px; text-align: center; }
+  .score-btns { display: flex; gap: 4px; }
+  .score-btn { font-weight: 700; min-width: 34px; padding: 4px 6px; }
+  .score-btn.s0 { border-color: #7f2e28; color: #fca5a5; }
+  .score-btn.s1 { border-color: #7d6815; color: #fde047; }
+  .score-btn.s2 { border-color: #1f6f43; color: #86efac; }
+  .score-btn.s0:hover { background: #5c201c; }
+  .score-btn.s1:hover { background: #5c4b0e; }
+  .score-btn.s2:hover { background: #175232; }
+
+  .rubric {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 8px; font-size: 11.5px; line-height: 1.4;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .rubric-row { display: flex; gap: 6px; padding: 3px 5px; border-radius: 3px; cursor: pointer; }
+  .rubric-row:hover { background: var(--panel2); }
+  .rubric-badge {
+    font-weight: 700; min-width: 24px; text-align: center; border-radius: 3px;
+    height: 18px; line-height: 18px; font-size: 11px; flex-shrink: 0;
+  }
+  .rubric-badge.s2 { background: #1b4d32; color: #86efac; }
+  .rubric-badge.s1 { background: #4d3f10; color: #fde047; }
+  .rubric-badge.s0 { background: #4d1f1c; color: #fca5a5; }
+
+  /* Segments List */
+  .list-card { flex: 1; min-height: 0; overflow: hidden; }
+  .seg-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+  .seg-item {
+    display: grid;
+    grid-template-columns: 24px 136px 40px 1fr 24px;
+    align-items: center; gap: 6px;
+    padding: 5px 7px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 4px;
+    cursor: pointer; font-size: 12px;
+  }
+  .seg-item:hover { border-color: #4b5878; }
+  .seg-item.selected { border-color: var(--green); background: rgba(46, 204, 113, 0.08); }
+  .seg-idx { color: var(--muted); font-size: 11px; text-align: center; }
+  .seg-time { font-family: Consolas, monospace; font-size: 11.5px; color: #cbd5e1; }
+  .seg-dur { font-family: Consolas, monospace; font-size: 11px; color: var(--muted); text-align: right; }
+  .seg-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .seg-del { background: transparent; border: none; color: var(--muted); padding: 0; font-size: 14px; line-height: 1; }
+  .seg-del:hover { color: var(--red); background: transparent; }
+
+  .shortcuts {
+    font-size: 11px; color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: 7px;
+    padding-top: 2px; border-top: 1px solid var(--border);
+  }
+  .shortcuts kbd {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+    padding: 0 4px; font-family: Consolas, monospace; color: #cbd5e1;
+  }
+
+  /* Log Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 760px; max-width: 94vw; max-height: 80vh;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  .modal-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    font-weight: 700;
+  }
+  .log-body {
+    padding: 10px 14px; overflow-y: auto; flex: 1;
+    font-family: Consolas, monospace; font-size: 11.5px; line-height: 1.55;
+    background: var(--bg);
+  }
+  .log-line { white-space: pre-wrap; word-break: break-all; padding: 1px 0; }
+  .log-line.save { color: #86efac; }
+  .log-line.load { color: #93c5fd; }
+  .log-line.server { color: #d8b4fe; }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 18px;
+    background: #1f2937; color: #fff; border: 1px solid var(--green);
+    padding: 8px 14px; border-radius: 6px; font-size: 12.5px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    opacity: 0; transform: translateY(8px); transition: all 0.2s;
+    pointer-events: none; z-index: 120;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { border-color: var(--red); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <span class="brand">Bayley GM ASS</span>
+    <select id="videoSelect" title="video 폴더의 영상 선택 (●:output 저장됨, ◐:ass 참조, ○:신규)"></select>
+    <span class="out-prefix">output/</span>
+    <input id="assNameInput" type="text" placeholder="output.ass" title="output 폴더에 저장될 ASS 파일명">
+    <select id="formatSelect" title="ASS 텍스트 출력 형식">
+      <option value="slash">GM,30,2/GM,32,1</option>
+      <option value="pipe">GM_30 (Score: 2) | ...</option>
+    </select>
+    <span id="dirtyDot" class="dirty-dot" title="저장되지 않은 변경사항"></span>
+    <button id="saveBtn" class="primary" title="output 폴더에 저장 (Ctrl+S)">output 저장</button>
+    <button id="downloadBtn" title="브라우저로 .ass 다운로드">다운로드</button>
+    <button id="logBtn" title="작업 로그 보기 (output/logs)">로그</button>
+    <span class="spacer"></span>
+    <span id="statusPill" class="status-pill">로딩 중...</span>
+    <button id="shutdownBtn" class="danger" title="로컬 서버 종료">서버 종료</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="main">
+    <!-- Left Column -->
+    <div class="left-col">
+      <div class="video-wrap">
+        <video id="video" preload="metadata" playsinline></video>
+        <div id="subOverlay" class="subtitle-overlay">
+          <div id="subMain"></div>
+          <div id="subDesc" class="sub-desc"></div>
+        </div>
+        <div id="videoEmpty" class="video-empty" style="display:none;">
+          video 폴더에 영상 파일이 없습니다.
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <div class="ctrl-row">
+          <button id="playBtn" style="min-width:64px;">▶ 재생</button>
+          <button onclick="seekBy(-5)" title="-5초 (J)">-5s</button>
+          <button onclick="seekBy(-1)" title="-1초 (←)">-1s</button>
+          <button onclick="stepFrame(-1)" title="-1프레임 (,)">-1f</button>
+          <button onclick="stepFrame(1)" title="+1프레임 (.)">+1f</button>
+          <button onclick="seekBy(1)" title="+1초 (→)">+1s</button>
+          <button onclick="seekBy(5)" title="+5초 (L)">+5s</button>
+          <select id="speedSelect" title="재생 속도">
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+          <select id="fpsSelect" title="영상 FPS (자동 감지 또는 수동 지정)">
+            <option value="auto" selected>Auto (30fps)</option>
+            <option value="23.976">23.976 fps</option>
+            <option value="24">24 fps</option>
+            <option value="25">25 fps</option>
+            <option value="29.97">29.97 fps</option>
+            <option value="30">30 fps</option>
+            <option value="50">50 fps</option>
+            <option value="59.94">59.94 fps</option>
+            <option value="60">60 fps</option>
+          </select>
+          <span class="spacer"></span>
+          <span id="timecode" class="timecode">0:00:00.00 / 0:00:00.00 (F:0)</span>
+        </div>
+
+        <div class="timeline-scroll">
+          <div id="timeline" class="timeline-wrap" title="빈 곳 클릭: 탐색 | 블록 드래그: 위치 이동 | 양끝 드래그: 길이 조절">
+            <div id="timelineDraft" class="timeline-draft"></div>
+            <div id="timelinePlayhead" class="timeline-playhead" style="left:0%"></div>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <button id="markStartBtn" title="시작점 설정 (I 또는 [)">[ 시작점 (I)</button>
+          <button id="markEndBtn" title="종료점 설정 (O 또는 ])">] 종료점 (O)</button>
+          <button id="newSegBtn" class="primary" title="현재 위치에 새 구간 추가 (N)">+ 새 구간 (N)</button>
+          <button id="sameTimeBtn" class="accent2" title="선택 구간과 같은 시간에 다른 동작 구간 추가 (D)">+ 동시간 동작 (D)</button>
+          <button id="loopBtn" title="선택 구간 반복 재생 (R)">↻ 반복 (R)</button>
+          <span class="spacer"></span>
+          <span id="draftHint" style="font-size:11px; color:var(--yellow);"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-col">
+      <!-- Segment Editor -->
+      <div class="card">
+        <div class="card-title">
+          <span id="editorTitle">선택 구간 편집</span>
+          <div style="display:flex; gap:4px;">
+            <button id="dupSegBtn" title="현재 구간과 같은 시간에 새 동작 구간 추가 (D)">동시간 추가</button>
+            <button id="delSegBtn" class="danger" title="현재 구간 삭제 (Delete)">삭제</button>
+          </div>
+        </div>
+
+        <div class="time-edit-grid">
+          <div class="time-box">
+            <label>시작</label>
+            <input id="startInput" type="text" placeholder="0:00:00.00">
+            <button onclick="nudgeTime('start', -0.1)" title="-0.1초">-</button>
+            <button onclick="nudgeTime('start', 0.1)" title="+0.1초">+</button>
+            <button onclick="snapTime('start')" title="현재 영상 시간">현재</button>
+          </div>
+          <div class="time-box">
+            <label>종료</label>
+            <input id="endInput" type="text" placeholder="0:00:00.00">
+            <button onclick="nudgeTime('end', -0.1)" title="-0.1초">-</button>
+            <button onclick="nudgeTime('end', 0.1)" title="+0.1초">+</button>
+            <button onclick="snapTime('end')" title="현재 영상 시간">현재</button>
+          </div>
+        </div>
+
+        <!-- Current Segment Labels -->
+        <div id="chipsWrap" class="chips-wrap">
+          <span style="color:var(--muted); font-size:11px;">구간을 선택하고 아래에서 항목과 점수를 클릭하세요.</span>
+        </div>
+
+        <!-- Label Picker -->
+        <div class="label-picker">
+          <select id="actionSelect" title="Bayley GM 항목 선택"></select>
+          <input id="customNumInput" class="custom-num" type="text" placeholder="번호" title="목록에 없는 GM 번호 직접 입력 (예: 33)">
+          <div class="score-btns">
+            <button class="score-btn s0" onclick="addLabelScore(0)" title="0점 추가">0점</button>
+            <button class="score-btn s1" onclick="addLabelScore(1)" title="1점 추가">1점</button>
+            <button class="score-btn s2" onclick="addLabelScore(2)" title="2점 추가">2점</button>
+          </div>
+        </div>
+
+        <!-- Live Rubric -->
+        <div id="rubricBox" class="rubric"></div>
+
+        <!-- Raw Text -->
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="font-size:11px; color:var(--muted); white-space:nowrap;">ASS 텍스트</span>
+          <input id="rawTextInput" type="text" style="flex:1; font-family:Consolas,monospace;" placeholder="예: GM,30,2/GM,32,1">
+        </div>
+      </div>
+
+      <!-- Segments List -->
+      <div class="card list-card">
+        <div class="card-title">
+          <span>구간 목록 (<span id="segCount">0</span>)</span>
+          <span style="font-weight:400; font-size:11px;">타임라인 드래그로 위치/길이 조절</span>
+        </div>
+        <div id="segList" class="seg-list"></div>
+        <div class="shortcuts">
+          <span><kbd>Space</kbd> 재생</span>
+          <span><kbd>←</kbd><kbd>→</kbd> ±1s</span>
+          <span><kbd>,</kbd><kbd>.</kbd> ±1f</span>
+          <span><kbd>I</kbd>/<kbd>O</kbd> 시작/종료</span>
+          <span><kbd>N</kbd> 새구간</span>
+          <span><kbd>D</kbd> 동시간추가</span>
+          <span><kbd>R</kbd> 반복</span>
+          <span><kbd>Ctrl+S</kbd> 저장</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Drag Tooltip -->
+<div id="dragTip" class="drag-tip"></div>
+
+<!-- Log Viewer Modal -->
+<div id="logModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span id="logModalTitle">작업 로그 (output/logs)</span>
+      <div style="display:flex; gap:6px;">
+        <button id="refreshLogBtn">새로고침</button>
+        <button id="closeLogBtn">닫기</button>
+      </div>
+    </div>
+    <div id="logBody" class="log-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const state = {
+  config: { action_group: { actions: {}, clusters: {} }, motion_ko: {} },
+  videos: [],
+  currentVideo: null,
+  detectedFps: 30,
+  fpsSource: 'default',
+  assHeader: '',
+  segments: [],
+  selectedId: null,
+  draftStart: null,
+  loopSelected: false,
+  dirty: false,
+  nextId: 1,
+  drag: null
+};
+
+function getEffectiveFps() {
+  const val = $('fpsSelect')?.value || 'auto';
+  if (val !== 'auto') {
+    const n = parseFloat(val);
+    if (isFinite(n) && n > 0) return n;
+  }
+  return state.detectedFps > 0 ? state.detectedFps : 30;
+}
+
+function updateFpsLabel() {
+  const opt = $('fpsSelect')?.options[0];
+  if (!opt) return;
+  const f = state.detectedFps > 0 ? Number(state.detectedFps.toFixed(3)) : 30;
+  const tag = state.fpsSource === 'mp4' ? '자동' : (state.fpsSource === 'vfc' ? '측정' : '기본');
+  opt.textContent = `${tag} (${f}fps)`;
+}
+
+// Fallback FPS measurement via requestVideoFrameCallback for non-MP4 containers
+let vfcSamples = [];
+let vfcLastMediaTime = null;
+function startVfcFpsProbe() {
+  if (!('requestVideoFrameCallback' in HTMLVideoElement.prototype)) return;
+  vfcSamples = [];
+  vfcLastMediaTime = null;
+  const onFrame = (_now, meta) => {
+    if (state.fpsSource === 'mp4') return;
+    if (vfcLastMediaTime !== null && meta.mediaTime > vfcLastMediaTime) {
+      const dt = meta.mediaTime - vfcLastMediaTime;
+      if (dt > 0.004 && dt < 0.2) vfcSamples.push(dt);
+    }
+    vfcLastMediaTime = meta.mediaTime;
+    if (vfcSamples.length >= 12) {
+      const sorted = [...vfcSamples].sort((a, b) => a - b);
+      const med = sorted[Math.floor(sorted.length / 2)];
+      const rawFps = 1 / med;
+      // Snap to common broadcast/cinema FPS if within 0.5%
+      const standards = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60];
+      let best = Math.round(rawFps * 100) / 100;
+      for (const s of standards) {
+        if (Math.abs(rawFps - s) / s < 0.008) { best = s; break; }
+      }
+      state.detectedFps = best;
+      state.fpsSource = 'vfc';
+      updateFpsLabel();
+      updatePlayhead();
+      return;
+    }
+    video.requestVideoFrameCallback(onFrame);
+  };
+  video.requestVideoFrameCallback(onFrame);
+}
+
+const $ = id => document.getElementById(id);
+const video = $('video');
+
+// --- Time helpers (ASS H:MM:SS.cc) ---
+function formatAssTime(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const totalCs = Math.round(sec * 100);
+  const cs = totalCs % 100;
+  const totalS = Math.floor(totalCs / 100);
+  const s = totalS % 60;
+  const totalM = Math.floor(totalS / 60);
+  const m = totalM % 60;
+  const h = Math.floor(totalM / 60);
+  return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(cs).padStart(2,'0')}`;
+}
+
+function parseAssTime(str) {
+  const m = String(str || '').trim().match(/^(\d+):(\d{1,2}):(\d{1,2})(?:\.(\d{1,3}))?$/);
+  if (!m) return null;
+  const h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  const s = parseInt(m[3], 10);
+  const frac = m[4] ? parseFloat('0.' + m[4]) : 0;
+  return h * 3600 + min * 60 + s + frac;
+}
+
+// --- Label parsing & formatting ---
+function parseLabelsFromText(text) {
+  const t = (text || '').trim();
+  if (!t) return [];
+  const labels = [];
+  if (t.includes('GM,')) {
+    for (const part of t.split('/')) {
+      const m = part.trim().match(/^GM\s*,\s*(\d+)\s*,\s*([012])$/i);
+      if (m) labels.push({ num: m[1], score: m[2] });
+    }
+    if (labels.length) return labels;
+  }
+  if (t.includes('GM_')) {
+    for (const part of t.split('|')) {
+      const m = part.trim().match(/^GM_(\d+)\s*\(\s*Score\s*:\s*([012])\s*\)$/i);
+      if (m) labels.push({ num: m[1], score: m[2] });
+    }
+    if (labels.length) return labels;
+  }
+  return [];
+}
+
+function formatLabels(labels, format) {
+  if (!labels || !labels.length) return '';
+  if (format === 'pipe') {
+    return labels.map(l => `GM_${l.num} (Score: ${l.score})`).join(' | ');
+  }
+  return labels.map(l => `GM,${l.num},${l.score}`).join('/');
+}
+
+function buildLabelSummary() {
+  const counts = {};
+  for (const seg of state.segments) {
+    if (seg.labels.length) {
+      for (const l of seg.labels) {
+        const k = `GM_${l.num}(${l.score})`;
+        counts[k] = (counts[k] || 0) + 1;
+      }
+    } else if (seg.rawText) {
+      counts[seg.rawText] = (counts[seg.rawText] || 0) + 1;
+    }
+  }
+  return Object.entries(counts).map(([k, v]) => v > 1 ? `${k}x${v}` : k).join(', ');
+}
+
+// --- ASS Parse & Serialize ---
+function defaultAssHeader(videoName) {
+  const w = video.videoWidth || 1920;
+  const h = video.videoHeight || 1080;
+  return `[Script Info]
+; Script generated by Bayley GM ASS Annotator
+Title: ${videoName || 'Untitled'}
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+YCbCr Matrix: PC.601
+PlayResX: ${w}
+PlayResY: ${h}
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`;
+}
+
+function parseAssContent(content) {
+  const lines = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const headerLines = [];
+  const segments = [];
+  let inEvents = false;
+  let detectedFormat = null;
+
+  for (const line of lines) {
+    if (/^\[Events\]/i.test(line.trim())) { inEvents = true; headerLines.push(line); continue; }
+    if (inEvents && /^Format:/i.test(line.trim())) { headerLines.push(line); continue; }
+    if (inEvents && /^Dialogue:/i.test(line.trim())) {
+      const rest = line.replace(/^Dialogue:\s*/i, '');
+      const parts = rest.split(',');
+      if (parts.length >= 10) {
+        const start = parseAssTime(parts[1]);
+        const end = parseAssTime(parts[2]);
+        const text = parts.slice(9).join(',').trim();
+        if (start !== null && end !== null) {
+          if (!detectedFormat && text) {
+            if (text.includes('GM_')) detectedFormat = 'pipe';
+            else if (text.includes('GM,')) detectedFormat = 'slash';
+          }
+          segments.push({ id: state.nextId++, start, end, labels: parseLabelsFromText(text), rawText: text });
+        }
+      }
+      continue;
+    }
+    if (!inEvents) headerLines.push(line);
+  }
+
+  return {
+    header: headerLines.length ? headerLines.join('\n').trimEnd() : '',
+    segments: segments.sort((a, b) => a.start - b.start || a.end - b.end),
+    detectedFormat
+  };
+}
+
+function buildAssContent() {
+  const header = state.assHeader || defaultAssHeader(state.currentVideo?.name);
+  const sorted = [...state.segments].sort((a, b) => a.start - b.start || a.end - b.end);
+  const lines = [header];
+  for (const seg of sorted) {
+    const text = (seg.rawText || '').replace(/\r?\n/g, ' ').trim();
+    lines.push(`Dialogue: 0,${formatAssTime(seg.start)},${formatAssTime(seg.end)},Default,,0,0,0,,${text}`);
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+// --- UI Helpers ---
+let toastTimer = null;
+function showToast(msg, isErr = false) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function setDirty(v) {
+  state.dirty = v;
+  $('dirtyDot').classList.toggle('show', v);
+}
+
+function getSelected() {
+  return state.segments.find(s => s.id === state.selectedId) || null;
+}
+
+// --- Init ---
+async function init() {
+  try {
+    const [cfgRes, vidRes] = await Promise.all([
+      fetch('/api/config'),
+      fetch('/api/videos')
+    ]);
+    state.config = await cfgRes.json();
+    const vidData = await vidRes.json();
+    state.videos = vidData.videos || [];
+
+    populateActionSelect();
+    populateVideoSelect();
+
+    if (state.videos.length) {
+      await loadVideo(state.videos[0].name);
+    } else {
+      $('videoEmpty').style.display = 'block';
+      $('statusPill').textContent = '영상 없음';
+    }
+  } catch (e) {
+    showToast('초기화 오류: ' + e.message, true);
+  }
+}
+
+function populateActionSelect() {
+  const sel = $('actionSelect');
+  sel.innerHTML = '';
+  const actions = state.config.action_group?.actions || {};
+  const keys = Object.keys(actions).sort((a, b) => {
+    const na = parseInt(a.replace(/\D/g, ''), 10) || 0;
+    const nb = parseInt(b.replace(/\D/g, ''), 10) || 0;
+    return na - nb;
+  });
+  for (const key of keys) {
+    const a = actions[key];
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = `${key} · ${a.desc} (${a.alias})`;
+    sel.appendChild(opt);
+  }
+  renderRubric();
+}
+
+function populateVideoSelect() {
+  const sel = $('videoSelect');
+  sel.innerHTML = '';
+  for (const v of state.videos) {
+    const opt = document.createElement('option');
+    opt.value = v.name;
+    const badge = v.outputAss ? '●' : (v.refAss ? '◐' : '○');
+    const fpsTag = v.fps > 0 ? ` [${Number(v.fps.toFixed(2))}fps]` : '';
+    opt.textContent = `${badge} ${v.name}${fpsTag}`;
+    sel.appendChild(opt);
+  }
+}
+
+async function loadVideo(videoName) {
+  if (state.dirty && !confirm('저장하지 않은 변경사항이 있습니다. 다른 영상으로 이동할까요?')) {
+    $('videoSelect').value = state.currentVideo?.name || '';
+    return;
+  }
+  const v = state.videos.find(x => x.name === videoName);
+  if (!v) return;
+
+  state.currentVideo = v;
+  state.draftStart = null;
+  state.loopSelected = false;
+  if (v.fps && v.fps > 0) {
+    state.detectedFps = v.fps;
+    state.fpsSource = 'mp4';
+  } else {
+    state.detectedFps = 30;
+    state.fpsSource = 'default';
+  }
+  $('fpsSelect').value = 'auto';
+  updateFpsLabel();
+  $('loopBtn').classList.remove('active');
+  $('draftHint').textContent = '';
+  $('timelineDraft').style.display = 'none';
+  $('videoSelect').value = v.name;
+  $('assNameInput').value = v.defaultAss;
+
+  video.src = '/video/' + encodeURIComponent(v.name);
+  video.load();
+  if (state.fpsSource !== 'mp4') startVfcFpsProbe();
+
+  state.segments = [];
+  state.selectedId = null;
+  state.assHeader = '';
+  if (v.loadFile) {
+    const res = await fetch('/api/ass?name=' + encodeURIComponent(v.loadFile) + '&source=' + encodeURIComponent(v.loadSource));
+    const data = await res.json();
+    if (data.exists && data.content) {
+      const parsed = parseAssContent(data.content);
+      state.assHeader = parsed.header;
+      state.segments = parsed.segments;
+      if (parsed.detectedFormat) $('formatSelect').value = parsed.detectedFormat;
+      const srcLabel = data.source === 'output' ? 'output/' : 'ass(참조)/';
+      $('statusPill').textContent = `${srcLabel}${v.loadFile} (${state.segments.length}개)`;
+    }
+  } else {
+    $('statusPill').textContent = `신규 → output/${v.defaultAss}`;
+  }
+
+  if (state.segments.length) state.selectedId = state.segments[0].id;
+  setDirty(false);
+  renderAll();
+}
+
+// --- Rendering ---
+function renderAll() {
+  renderSegmentList();
+  renderEditor();
+  renderTimeline();
+  updateSubtitleOverlay();
+}
+
+function renderSegmentList() {
+  const list = $('segList');
+  state.segments.sort((a, b) => a.start - b.start || a.end - b.end);
+  $('segCount').textContent = state.segments.length;
+  list.innerHTML = '';
+
+  state.segments.forEach((seg, idx) => {
+    const row = document.createElement('div');
+    row.className = 'seg-item' + (seg.id === state.selectedId ? ' selected' : '');
+    const dur = Math.max(0, seg.end - seg.start);
+    row.innerHTML = `
+      <span class="seg-idx">${idx + 1}</span>
+      <span class="seg-time">${formatAssTime(seg.start)} ~ ${formatAssTime(seg.end)}</span>
+      <span class="seg-dur">${dur.toFixed(1)}s</span>
+      <span class="seg-text">${escapeHtml(seg.rawText || '(라벨 없음)')}</span>
+      <button class="seg-del" title="삭제">×</button>
+    `;
+    row.addEventListener('click', (e) => {
+      if (e.target.classList.contains('seg-del')) {
+        deleteSegment(seg.id);
+        return;
+      }
+      selectSegment(seg.id, true);
+    });
+    list.appendChild(row);
+  });
+}
+
+function renderEditor() {
+  const seg = getSelected();
+  const chipsWrap = $('chipsWrap');
+  if (!seg) {
+    $('editorTitle').textContent = '선택 구간 없음 (N 키로 새 구간 추가)';
+    $('startInput').value = '';
+    $('endInput').value = '';
+    $('rawTextInput').value = '';
+    chipsWrap.innerHTML = '<span style="color:var(--muted); font-size:11px;">새 구간을 추가하거나 목록에서 구간을 선택하세요.</span>';
+    return;
+  }
+  const idx = state.segments.findIndex(s => s.id === seg.id) + 1;
+  $('editorTitle').textContent = `구간 #${idx} 편집 (${Math.max(0, seg.end - seg.start).toFixed(2)}초)`;
+  $('startInput').value = formatAssTime(seg.start);
+  $('endInput').value = formatAssTime(seg.end);
+  $('rawTextInput').value = seg.rawText;
+
+  chipsWrap.innerHTML = '';
+  if (!seg.labels.length) {
+    chipsWrap.innerHTML = '<span style="color:var(--muted); font-size:11px;">아래에서 항목을 고르고 0 / 1 / 2점을 눌러 라벨을 추가하세요.</span>';
+  } else {
+    seg.labels.forEach((lbl, i) => {
+      const key = 'GM_' + lbl.num;
+      const info = state.config.action_group?.actions?.[key];
+      const chip = document.createElement('span');
+      chip.className = `chip s${lbl.score}`;
+      chip.title = info ? `${info.name} — ${info.desc}` : key;
+      chip.innerHTML = `GM,${lbl.num},${lbl.score} <span class="x">×</span>`;
+      chip.addEventListener('click', (e) => {
+        if (e.target.classList.contains('x')) {
+          seg.labels.splice(i, 1);
+          syncSegTextFromLabels(seg);
+        } else if (info) {
+          $('actionSelect').value = key;
+          $('customNumInput').value = '';
+          renderRubric();
+        }
+      });
+      chipsWrap.appendChild(chip);
+    });
+  }
+}
+
+function renderRubric() {
+  const box = $('rubricBox');
+  const custom = $('customNumInput').value.trim();
+  const key = custom ? ('GM_' + custom) : $('actionSelect').value;
+  const ko = state.config.motion_ko?.[key];
+  const act = state.config.action_group?.actions?.[key];
+
+  if (!ko) {
+    box.innerHTML = `<div style="color:var(--muted);">${escapeHtml(key)} 채점 기준 정보가 config/motion_ko.json에 없습니다.</div>`;
+    return;
+  }
+  const title = act ? `<div style="font-weight:600; color:#cbd5e1; margin-bottom:2px;">${escapeHtml(key)} · ${escapeHtml(act.desc)}</div>` : '';
+  box.innerHTML = title + ['2', '1', '0'].map(s => `
+    <div class="rubric-row" onclick="addLabelScore(${s})" title="클릭하면 ${s}점 추가">
+      <span class="rubric-badge s${s}">${s}점</span>
+      <span>${escapeHtml(ko[s]?.ko || ko[s]?.source || '')}</span>
+    </div>
+  `).join('');
+}
+
+// Compute non-overlapping horizontal lanes so simultaneous actions stack cleanly
+function assignLanes(segments) {
+  const laneEnds = [];
+  const map = new Map();
+  const sorted = [...segments].sort((a, b) => a.start - b.start || a.end - b.end);
+  for (const seg of sorted) {
+    let placed = -1;
+    for (let i = 0; i < laneEnds.length; i++) {
+      if (laneEnds[i] <= seg.start + 0.001) {
+        placed = i;
+        laneEnds[i] = seg.end;
+        break;
+      }
+    }
+    if (placed === -1) {
+      placed = laneEnds.length;
+      laneEnds.push(seg.end);
+    }
+    map.set(seg.id, placed);
+  }
+  return { laneMap: map, laneCount: Math.max(1, laneEnds.length) };
+}
+
+function renderTimeline() {
+  const tl = $('timeline');
+  tl.querySelectorAll('.timeline-seg').forEach(n => n.remove());
+  const dur = video.duration || 0;
+  if (dur <= 0) {
+    tl.style.height = '56px';
+    return;
+  }
+
+  const { laneMap, laneCount } = assignLanes(state.segments);
+  const laneH = 28;
+  tl.style.height = Math.max(56, laneCount * laneH + 10) + 'px';
+
+  for (const seg of state.segments) {
+    const lane = laneMap.get(seg.id) || 0;
+    const el = document.createElement('div');
+    el.className = 'timeline-seg' + (seg.id === state.selectedId ? ' selected' : '');
+    if (state.drag && state.drag.segId === seg.id) el.classList.add('dragging');
+    const left = Math.max(0, Math.min(100, (seg.start / dur) * 100));
+    const width = Math.max(0.6, Math.min(100 - left, ((seg.end - seg.start) / dur) * 100));
+    el.style.left = left + '%';
+    el.style.width = width + '%';
+    el.style.top = (5 + lane * laneH) + 'px';
+    el.dataset.id = seg.id;
+    el.title = `${formatAssTime(seg.start)} ~ ${formatAssTime(seg.end)} | ${seg.rawText || '(라벨 없음)'} (드래그: 이동/길이조절)`;
+
+    const leftH = document.createElement('div');
+    leftH.className = 'seg-handle left';
+    const rightH = document.createElement('div');
+    rightH.className = 'seg-handle right';
+    const txt = document.createElement('span');
+    txt.textContent = seg.rawText || '(라벨 없음)';
+    txt.style.pointerEvents = 'none';
+
+    el.appendChild(leftH);
+    el.appendChild(txt);
+    el.appendChild(rightH);
+
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      let mode = 'move';
+      if (e.target === leftH) mode = 'resize-left';
+      else if (e.target === rightH) mode = 'resize-right';
+      startSegmentDrag(e, seg, mode);
+    });
+
+    tl.appendChild(el);
+  }
+}
+
+// --- Drag & Resize Logic ---
+function startSegmentDrag(e, seg, mode) {
+  const dur = video.duration || 0;
+  if (dur <= 0) return;
+  const rect = $('timeline').getBoundingClientRect();
+  state.selectedId = seg.id;
+  state.drag = {
+    segId: seg.id,
+    mode,
+    startX: e.clientX,
+    origStart: seg.start,
+    origEnd: seg.end,
+    rectWidth: rect.width,
+    dur,
+    moved: false
+  };
+  renderAll();
+  window.addEventListener('pointermove', onSegmentDragMove);
+  window.addEventListener('pointerup', onSegmentDragEnd);
+}
+
+function onSegmentDragMove(e) {
+  const d = state.drag;
+  if (!d) return;
+  const seg = state.segments.find(s => s.id === d.segId);
+  if (!seg) return;
+
+  const dx = e.clientX - d.startX;
+  if (Math.abs(dx) > 3) d.moved = true;
+  if (!d.moved) return;
+
+  const dt = (dx / d.rectWidth) * d.dur;
+  const minLen = 0.1;
+
+  if (d.mode === 'move') {
+    const len = d.origEnd - d.origStart;
+    let ns = Math.max(0, Math.min(d.dur - len, d.origStart + dt));
+    seg.start = ns;
+    seg.end = ns + len;
+    video.currentTime = seg.start;
+  } else if (d.mode === 'resize-left') {
+    seg.start = Math.max(0, Math.min(d.origEnd - minLen, d.origStart + dt));
+    video.currentTime = seg.start;
+  } else if (d.mode === 'resize-right') {
+    seg.end = Math.min(d.dur, Math.max(d.origStart + minLen, d.origEnd + dt));
+    video.currentTime = seg.end;
+  }
+
+  setDirty(true);
+  // Live update tooltip & inputs & timeline
+  const tip = $('dragTip');
+  tip.style.display = 'block';
+  tip.style.left = Math.min(window.innerWidth - 190, e.clientX + 12) + 'px';
+  tip.style.top = Math.max(10, e.clientY - 32) + 'px';
+  tip.textContent = `${formatAssTime(seg.start)} ~ ${formatAssTime(seg.end)} (${(seg.end - seg.start).toFixed(2)}s)`;
+
+  $('startInput').value = formatAssTime(seg.start);
+  $('endInput').value = formatAssTime(seg.end);
+  renderTimeline();
+  updateSubtitleOverlay();
+}
+
+function onSegmentDragEnd() {
+  const d = state.drag;
+  window.removeEventListener('pointermove', onSegmentDragMove);
+  window.removeEventListener('pointerup', onSegmentDragEnd);
+  $('dragTip').style.display = 'none';
+  if (!d) return;
+  const seg = state.segments.find(s => s.id === d.segId);
+  const moved = d.moved;
+  state.drag = null;
+  if (seg && !moved) {
+    video.currentTime = seg.start;
+  }
+  renderAll();
+}
+
+function updatePlayhead() {
+  const cur = video.currentTime || 0;
+  const dur = video.duration || 0;
+  const frame = Math.round(cur * getEffectiveFps());
+  $('timecode').textContent = `${formatAssTime(cur)} / ${formatAssTime(dur)} (F:${frame})`;
+  if (dur > 0) {
+    $('timelinePlayhead').style.left = ((cur / dur) * 100) + '%';
+  }
+  if (state.loopSelected) {
+    const seg = getSelected();
+    if (seg && cur >= seg.end) {
+      video.currentTime = seg.start;
+    }
+  }
+  updateSubtitleOverlay();
+}
+
+function updateSubtitleOverlay() {
+  const cur = video.currentTime || 0;
+  const active = state.segments.filter(s => cur >= s.start && cur <= s.end && s.rawText);
+  const overlay = $('subOverlay');
+  if (!active.length) {
+    overlay.style.display = 'none';
+    return;
+  }
+  overlay.style.display = 'block';
+  $('subMain').textContent = active.map(s => s.rawText).join('   |   ');
+  const descs = [];
+  for (const s of active) {
+    for (const l of s.labels) {
+      const a = state.config.action_group?.actions?.['GM_' + l.num];
+      if (a) descs.push(`GM_${l.num}(${l.score}점): ${a.desc}`);
+    }
+  }
+  $('subDesc').textContent = descs.join('  |  ');
+}
+
+// --- Segment Operations ---
+function selectSegment(id, seek = false) {
+  state.selectedId = id;
+  const seg = getSelected();
+  if (seg && seek) video.currentTime = seg.start;
+  renderAll();
+}
+
+function addNewSegment(startSec, endSec) {
+  const dur = video.duration || 99999;
+  const s = Math.max(0, startSec);
+  const e = Math.min(dur, Math.max(s + 0.5, endSec));
+  const seg = { id: state.nextId++, start: s, end: e, labels: [], rawText: '' };
+  state.segments.push(seg);
+  state.selectedId = seg.id;
+  setDirty(true);
+  renderAll();
+  return seg;
+}
+
+function addSameTimeSegment() {
+  const seg = getSelected();
+  if (seg) {
+    const copy = addNewSegment(seg.start, seg.end);
+    showToast(`동시간 구간 추가: ${formatAssTime(copy.start)} ~ ${formatAssTime(copy.end)} (새 동작을 선택하세요)`);
+  } else {
+    const cur = video.currentTime || 0;
+    addNewSegment(cur, cur + 3);
+  }
+}
+
+function deleteSegment(id) {
+  const idx = state.segments.findIndex(s => s.id === id);
+  if (idx < 0) return;
+  state.segments.splice(idx, 1);
+  if (state.selectedId === id) {
+    state.selectedId = state.segments[Math.min(idx, state.segments.length - 1)]?.id || null;
+  }
+  setDirty(true);
+  renderAll();
+}
+
+function syncSegTextFromLabels(seg) {
+  seg.rawText = formatLabels(seg.labels, $('formatSelect').value);
+  setDirty(true);
+  renderAll();
+}
+
+function addLabelScore(score) {
+  let seg = getSelected();
+  if (!seg) {
+    const cur = video.currentTime || 0;
+    seg = addNewSegment(cur, cur + 3);
+  }
+  const custom = $('customNumInput').value.trim().replace(/\D/g, '');
+  const num = custom || $('actionSelect').value.replace(/\D/g, '');
+  if (!num) return;
+
+  const existing = seg.labels.find(l => l.num === num);
+  if (existing) existing.score = String(score);
+  else seg.labels.push({ num, score: String(score) });
+  $('customNumInput').value = '';
+  syncSegTextFromLabels(seg);
+}
+
+function nudgeTime(which, delta) {
+  const seg = getSelected();
+  if (!seg) return;
+  const dur = video.duration || 99999;
+  seg[which] = Math.max(0, Math.min(dur, seg[which] + delta));
+  if (seg.end < seg.start) {
+    if (which === 'start') seg.end = seg.start + 0.2;
+    else seg.start = Math.max(0, seg.end - 0.2);
+  }
+  video.currentTime = seg[which];
+  setDirty(true);
+  renderAll();
+}
+
+function snapTime(which) {
+  const seg = getSelected();
+  if (!seg) return;
+  seg[which] = video.currentTime || 0;
+  if (seg.end < seg.start) {
+    const tmp = seg.start; seg.start = seg.end; seg.end = tmp;
+  }
+  setDirty(true);
+  renderAll();
+}
+
+function markStart() {
+  const cur = video.currentTime || 0;
+  state.draftStart = cur;
+  $('draftHint').textContent = `시작점: ${formatAssTime(cur)} → 종료점(O) 누르세요`;
+  const dur = video.duration || 0;
+  if (dur > 0) {
+    $('timelineDraft').style.display = 'block';
+    $('timelineDraft').style.left = ((cur / dur) * 100) + '%';
+  }
+}
+
+function markEnd() {
+  const cur = video.currentTime || 0;
+  if (state.draftStart !== null) {
+    const s = Math.min(state.draftStart, cur);
+    const e = Math.max(state.draftStart, cur);
+    state.draftStart = null;
+    $('draftHint').textContent = '';
+    $('timelineDraft').style.display = 'none';
+    addNewSegment(s, e === s ? s + 1 : e);
+    showToast(`새 구간 생성: ${formatAssTime(s)} ~ ${formatAssTime(e)}`);
+  } else {
+    const seg = getSelected();
+    if (seg) {
+      snapTime('end');
+      showToast(`종료점 변경: ${formatAssTime(seg.end)}`);
+    } else {
+      addNewSegment(Math.max(0, cur - 3), cur);
+    }
+  }
+}
+
+function seekBy(sec) {
+  if (!video.duration) return;
+  video.currentTime = Math.max(0, Math.min(video.duration, (video.currentTime || 0) + sec));
+}
+
+function stepFrame(dir) {
+  if (!video.duration) return;
+  const fps = getEffectiveFps();
+  const curFrame = Math.round((video.currentTime || 0) * fps);
+  const nextSec = (curFrame + dir) / fps;
+  video.currentTime = Math.max(0, Math.min(video.duration, nextSec));
+}
+
+function togglePlay() {
+  if (video.paused) video.play();
+  else video.pause();
+}
+
+// --- Save / Download / Logs ---
+async function saveAss() {
+  let name = $('assNameInput').value.trim();
+  if (!name) {
+    showToast('ASS 파일명을 입력하세요.', true);
+    return;
+  }
+  if (!name.toLowerCase().endsWith('.ass')) {
+    name += '.ass';
+    $('assNameInput').value = name;
+  }
+  const content = buildAssContent();
+  const summary = buildLabelSummary();
+  const qs = new URLSearchParams({
+    name,
+    video: state.currentVideo?.name || '',
+    fps: String(Number(getEffectiveFps().toFixed(3))),
+    segments: String(state.segments.length),
+    summary
+  });
+  try {
+    const res = await fetch('/api/ass?' + qs.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      body: content
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || '저장 실패');
+    if (state.currentVideo) {
+      state.currentVideo.outputAss = name;
+      state.currentVideo.loadFile = name;
+      state.currentVideo.loadSource = 'output';
+      state.currentVideo.defaultAss = name;
+      populateVideoSelect();
+      $('videoSelect').value = state.currentVideo.name;
+    }
+    setDirty(false);
+    $('statusPill').textContent = `저장됨: output/${name} (${state.segments.length}개)`;
+    showToast(`저장 완료: output/${name}`);
+  } catch (e) {
+    showToast('저장 오류: ' + e.message, true);
+  }
+}
+
+function downloadAss() {
+  const name = ($('assNameInput').value.trim() || 'output.ass').replace(/\.ass$/i, '') + '.ass';
+  const blob = new Blob([buildAssContent()], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function openLogs() {
+  $('logModal').classList.add('open');
+  await refreshLogs();
+}
+
+async function refreshLogs() {
+  try {
+    const res = await fetch('/api/logs');
+    const data = await res.json();
+    $('logModalTitle').textContent = `작업 로그 — output/logs/${data.file || ''}`;
+    const body = $('logBody');
+    if (!data.lines || !data.lines.length) {
+      body.innerHTML = '<div style="color:var(--muted);">기록된 로그가 없습니다.</div>';
+      return;
+    }
+    body.innerHTML = data.lines.map(line => {
+      let cls = 'log-line';
+      if (line.includes('[SAVE')) cls += ' save';
+      else if (line.includes('[LOAD')) cls += ' load';
+      else if (line.includes('[SERVER')) cls += ' server';
+      return `<div class="${cls}">${escapeHtml(line)}</div>`;
+    }).join('');
+    body.scrollTop = body.scrollHeight;
+  } catch (e) {
+    $('logBody').textContent = '로그 로드 실패: ' + e.message;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// --- Events ---
+$('videoSelect').addEventListener('change', e => loadVideo(e.target.value));
+$('saveBtn').addEventListener('click', saveAss);
+$('downloadBtn').addEventListener('click', downloadAss);
+$('logBtn').addEventListener('click', openLogs);
+$('refreshLogBtn').addEventListener('click', refreshLogs);
+$('closeLogBtn').addEventListener('click', () => $('logModal').classList.remove('open'));
+$('logModal').addEventListener('click', e => { if (e.target === $('logModal')) $('logModal').classList.remove('open'); });
+
+$('playBtn').addEventListener('click', togglePlay);
+$('speedSelect').addEventListener('change', e => { video.playbackRate = parseFloat(e.target.value); });
+$('fpsSelect').addEventListener('change', updatePlayhead);
+$('markStartBtn').addEventListener('click', markStart);
+$('markEndBtn').addEventListener('click', markEnd);
+$('newSegBtn').addEventListener('click', () => {
+  const cur = video.currentTime || 0;
+  addNewSegment(cur, cur + 3);
+});
+$('sameTimeBtn').addEventListener('click', addSameTimeSegment);
+$('dupSegBtn').addEventListener('click', addSameTimeSegment);
+$('loopBtn').addEventListener('click', () => {
+  state.loopSelected = !state.loopSelected;
+  $('loopBtn').classList.toggle('active', state.loopSelected);
+  if (state.loopSelected) {
+    const seg = getSelected();
+    if (seg) { video.currentTime = seg.start; video.play(); }
+  }
+});
+$('delSegBtn').addEventListener('click', () => {
+  if (state.selectedId) deleteSegment(state.selectedId);
+});
+
+$('actionSelect').addEventListener('change', () => {
+  $('customNumInput').value = '';
+  renderRubric();
+});
+$('customNumInput').addEventListener('input', renderRubric);
+
+$('formatSelect').addEventListener('change', () => {
+  const fmt = $('formatSelect').value;
+  for (const seg of state.segments) {
+    if (seg.labels.length) seg.rawText = formatLabels(seg.labels, fmt);
+  }
+  setDirty(true);
+  renderAll();
+});
+
+$('startInput').addEventListener('change', () => {
+  const seg = getSelected();
+  const t = parseAssTime($('startInput').value);
+  if (seg && t !== null) { seg.start = t; setDirty(true); renderAll(); }
+});
+$('endInput').addEventListener('change', () => {
+  const seg = getSelected();
+  const t = parseAssTime($('endInput').value);
+  if (seg && t !== null) { seg.end = t; setDirty(true); renderAll(); }
+});
+$('rawTextInput').addEventListener('input', () => {
+  const seg = getSelected();
+  if (!seg) return;
+  seg.rawText = $('rawTextInput').value;
+  seg.labels = parseLabelsFromText(seg.rawText);
+  setDirty(true);
+  renderSegmentList();
+  renderTimeline();
+  updateSubtitleOverlay();
+});
+
+$('timeline').addEventListener('click', (e) => {
+  if (!video.duration || state.drag) return;
+  const rect = $('timeline').getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  video.currentTime = ratio * video.duration;
+});
+
+$('shutdownBtn').addEventListener('click', async () => {
+  if (state.dirty && !confirm('저장하지 않은 변경사항이 있습니다. 서버를 종료할까요?')) return;
+  try { await fetch('/api/shutdown', { method: 'POST' }); } catch {}
+  $('statusPill').textContent = '서버 종료됨';
+  showToast('로컬 서버가 종료되었습니다. 창을 닫으셔도 됩니다.');
+});
+
+video.addEventListener('loadedmetadata', () => { renderTimeline(); updatePlayhead(); });
+video.addEventListener('timeupdate', updatePlayhead);
+video.addEventListener('play', () => { $('playBtn').textContent = '⏸ 일시정지'; });
+video.addEventListener('pause', () => { $('playBtn').textContent = '▶ 재생'; });
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    saveAss();
+    return;
+  }
+  if (e.key === 'Escape') {
+    $('logModal').classList.remove('open');
+    return;
+  }
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); seekBy(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); seekBy(1); }
+  else if (e.key === ',') { e.preventDefault(); stepFrame(-1); }
+  else if (e.key === '.') { e.preventDefault(); stepFrame(1); }
+  else if (e.key.toLowerCase() === 'j') { e.preventDefault(); seekBy(-5); }
+  else if (e.key.toLowerCase() === 'l') { e.preventDefault(); seekBy(5); }
+  else if (e.key.toLowerCase() === 'i' || e.key === '[') { e.preventDefault(); markStart(); }
+  else if (e.key.toLowerCase() === 'o' || e.key === ']') { e.preventDefault(); markEnd(); }
+  else if (e.key.toLowerCase() === 'n') { e.preventDefault(); const c = video.currentTime || 0; addNewSegment(c, c + 3); }
+  else if (e.key.toLowerCase() === 'd') { e.preventDefault(); addSameTimeSegment(); }
+  else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('loopBtn').click(); }
+  else if (e.key === 'Delete') { if (state.selectedId) deleteSegment(state.selectedId); }
+});
+
+window.addEventListener('beforeunload', (e) => {
+  if (state.dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+
+init();
+</script>
+</body>
+</html>

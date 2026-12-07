@@ -11,6 +11,8 @@ $AppDir  = $PSScriptRoot
 $csCode = @'
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -23,26 +25,113 @@ public class MiniAssServer
     private readonly string _rootDir;
     private readonly string _appDir;
     private readonly string _videoDir;
+    private readonly string _cacheDir;
     private readonly string _assDir;
     private readonly string _outputDir;
     private readonly string _logDir;
     private readonly string _configDir;
+    private readonly string _ffmpegPath;
+    private readonly string _ffprobePath;
     private readonly object _logLock = new object();
+    private readonly object _transcodeLock = new object();
+    private readonly Dictionary<string, TranscodeJob> _jobs = new Dictionary<string, TranscodeJob>(StringComparer.OrdinalIgnoreCase);
+    private readonly List<TranscodeJob> _queue = new List<TranscodeJob>();
+    private bool _workerRunning = false;
+    private Process _activeFfmpeg = null;
+
+    private class TranscodeJob
+    {
+        public string VideoName = "";
+        public string SrcPath = "";
+        public string CachePath = "";
+        public string CacheName = "";
+        public VideoProbe Probe = null;
+        public string State = "idle"; // queued | running | done | error
+        public double Percent = 0;
+        public double OutSec = 0;
+        public double TotalSec = 0;
+        public string Speed = "";
+        public string Url = "";
+        public bool Cached = false;
+        public bool Transcoded = true;
+        public string Codec = "h264 (yuv420p)";
+        public string Error = null;
+        public DateTime StartedUtc = DateTime.UtcNow;
+    }
+
+    private class VideoFileEntry
+    {
+        public string RelName;
+        public FileInfo Info;
+        public string Stem;
+        public string FlatStem;
+    }
     private TcpListener _listener;
     private volatile bool _running;
     public int Port { get; private set; }
+    public bool HasFfmpeg { get { return !string.IsNullOrEmpty(_ffmpegPath); } }
 
     public MiniAssServer(string rootDir, string appDir)
     {
         _rootDir   = rootDir;
         _appDir    = appDir;
         _videoDir  = Path.Combine(rootDir, "video");
+        _cacheDir  = Path.Combine(_videoDir, ".web_cache");
         _assDir    = Path.Combine(rootDir, "ass");
         _outputDir = Path.Combine(rootDir, "output");
         _logDir    = Path.Combine(_outputDir, "logs");
         _configDir = Path.Combine(rootDir, "config");
         if (!Directory.Exists(_outputDir)) Directory.CreateDirectory(_outputDir);
         if (!Directory.Exists(_logDir)) Directory.CreateDirectory(_logDir);
+        _ffmpegPath  = FindExecutable("ffmpeg.exe");
+        _ffprobePath = FindExecutable("ffprobe.exe");
+    }
+
+    private static string FindExecutable(string exeName)
+    {
+        string pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (string rawDir in pathEnv.Split(';'))
+        {
+            string dir = rawDir.Trim().Trim('"');
+            if (string.IsNullOrEmpty(dir)) continue;
+            try
+            {
+                string cand = Path.Combine(dir, exeName);
+                if (File.Exists(cand)) return cand;
+            }
+            catch { }
+        }
+        // Check common Windows install locations (WinGet Gyan.FFmpeg, C:\ffmpeg\bin)
+        var extraRoots = new List<string>();
+        string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrEmpty(localApp))
+        {
+            string wg = Path.Combine(localApp, "Microsoft\\WinGet\\Packages");
+            if (Directory.Exists(wg))
+            {
+                try
+                {
+                    foreach (string pkg in Directory.GetDirectories(wg, "*FFmpeg*"))
+                    {
+                        foreach (string found in Directory.GetFiles(pkg, exeName, SearchOption.AllDirectories))
+                            return found;
+                    }
+                }
+                catch { }
+            }
+        }
+        extraRoots.Add(@"C:\ffmpeg\bin");
+        extraRoots.Add(@"C:\Program Files\ffmpeg\bin");
+        foreach (string r in extraRoots)
+        {
+            try
+            {
+                string cand = Path.Combine(r, exeName);
+                if (File.Exists(cand)) return cand;
+            }
+            catch { }
+        }
+        return null;
     }
 
     private string CurrentLogPath()
@@ -110,6 +199,11 @@ public class MiniAssServer
         _running = false;
         WriteLog("INFO", "SERVER", "Stopped cleanly.");
         try { if (_listener != null) _listener.Stop(); } catch { }
+        lock (_transcodeLock)
+        {
+            _queue.Clear();
+            try { if (_activeFfmpeg != null && !_activeFfmpeg.HasExited) _activeFfmpeg.Kill(); } catch { }
+        }
     }
 
     private void HandleClient(TcpClient client)
@@ -117,7 +211,7 @@ public class MiniAssServer
         using (client)
         {
             client.ReceiveTimeout = 15000;
-            client.SendTimeout = 30000;
+            client.SendTimeout = 600000;
             try
             {
                 using (var ns = client.GetStream())
@@ -226,6 +320,14 @@ public class MiniAssServer
         if (req.Method == "GET" && (req.Path == "/" || req.Path == "/index.html"))
         {
             byte[] html = File.ReadAllBytes(Path.Combine(_appDir, "index.html"));
+            SendBytes(ns, 200, "OK", "text/html; charset=utf-8", html);
+            return;
+        }
+        if (req.Method == "GET" && (req.Path == "/guide" || req.Path == "/guide.html"))
+        {
+            string gPath = Path.Combine(_appDir, "guide.html");
+            if (!File.Exists(gPath)) { SendText(ns, 404, "Not Found", "text/plain", "Guide not found"); return; }
+            byte[] html = File.ReadAllBytes(gPath);
             SendBytes(ns, 200, "OK", "text/html; charset=utf-8", html);
             return;
         }
@@ -343,11 +445,41 @@ public class MiniAssServer
         }
         if (req.Method == "GET" && req.Path.StartsWith("/video/"))
         {
-            string name = SafeName(req.Path.Substring(7));
-            if (name == null) { SendText(ns, 400, "Bad Request", "text/plain", "Invalid name"); return; }
-            string full = Path.Combine(_videoDir, name);
+            string full;
+            string rel = SafeRelativeVideoPath(req.Path.Substring(7), out full);
+            if (rel == null) { SendText(ns, 400, "Bad Request", "text/plain", "Invalid name"); return; }
             if (!File.Exists(full)) { SendText(ns, 404, "Not Found", "text/plain", "Video not found"); return; }
             SendVideo(req, ns, full);
+            return;
+        }
+        if (req.Method == "GET" && req.Path.StartsWith("/video-cache/"))
+        {
+            string name = SafeName(req.Path.Substring(13));
+            if (name == null) { SendText(ns, 400, "Bad Request", "text/plain", "Invalid name"); return; }
+            string full = Path.Combine(_cacheDir, name);
+            if (!File.Exists(full)) { SendText(ns, 404, "Not Found", "text/plain", "Cached video not found"); return; }
+            SendVideo(req, ns, full);
+            return;
+        }
+        if ((req.Method == "GET" || req.Method == "POST") && req.Path == "/api/ensure-playable")
+        {
+            string full;
+            string rel = SafeRelativeVideoPath(req.Query.ContainsKey("name") ? req.Query["name"] : null, out full);
+            bool force = req.Query.ContainsKey("force") && (req.Query["force"] == "1" || req.Query["force"].Equals("true", StringComparison.OrdinalIgnoreCase));
+            bool isAsync = req.Query.ContainsKey("async") && (req.Query["async"] == "1" || req.Query["async"].Equals("true", StringComparison.OrdinalIgnoreCase));
+            HandleEnsurePlayable(ns, rel, full, force, isAsync);
+            return;
+        }
+        if (req.Method == "GET" && req.Path == "/api/transcode-status")
+        {
+            string full;
+            string rel = SafeRelativeVideoPath(req.Query.ContainsKey("name") ? req.Query["name"] : null, out full);
+            HandleTranscodeStatus(ns, rel);
+            return;
+        }
+        if (req.Method == "GET" && req.Path == "/api/precache-status")
+        {
+            HandlePrecacheStatus(ns);
             return;
         }
         if (req.Method == "POST" && req.Path == "/api/shutdown")
@@ -542,9 +674,505 @@ public class MiniAssServer
         }
     }
 
+    private class VideoProbe
+    {
+        public string Codec = "";
+        public string PixFmt = "";
+        public string AudioCodec = "";
+        public double Fps = 0;
+        public double Duration = 0;
+        public bool Compatible = true;
+    }
+
+    private static double ParseRational(string s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return 0;
+        string[] p = s.Trim().Split('/');
+        double num, den;
+        if (p.Length == 2 &&
+            double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out num) &&
+            double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out den) &&
+            den > 0 && num > 0)
+        {
+            return num / den;
+        }
+        if (double.TryParse(s.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out num) && num > 0)
+            return num;
+        return 0;
+    }
+
+    private static bool IsBrowserCompatible(string ext, string vCodec, string pixFmt, string aCodec)
+    {
+        string vc = (vCodec ?? "").ToLowerInvariant();
+        string pf = (pixFmt ?? "").ToLowerInvariant();
+        string ac = (aCodec ?? "").ToLowerInvariant();
+        bool audioOk = string.IsNullOrEmpty(ac) || ac == "aac" || ac == "mp3" || ac == "opus";
+
+        if (ext == ".mp4" || ext == ".m4v")
+        {
+            bool pixOk = string.IsNullOrEmpty(pf) || pf == "yuv420p" || pf == "yuvj420p";
+            return vc == "h264" && pixOk && audioOk;
+        }
+        if (ext == ".webm")
+        {
+            bool wAudioOk = string.IsNullOrEmpty(ac) || ac == "opus" || ac == "vorbis";
+            return (vc == "vp8" || vc == "vp9" || vc == "av1") && wAudioOk;
+        }
+        return false;
+    }
+
+    private VideoProbe ProbeVideo(string filePath)
+    {
+        var info = new VideoProbe();
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        double mp4Fps = DetectMp4Fps(filePath);
+        if (mp4Fps > 0) info.Fps = mp4Fps;
+
+        if (!string.IsNullOrEmpty(_ffprobePath))
+        {
+            try
+            {
+                var psi = new ProcessStartInfo();
+                psi.FileName = _ffprobePath;
+                psi.Arguments = "-v error -show_entries format=duration:stream=codec_type,codec_name,pix_fmt,avg_frame_rate,r_frame_rate -of default=noprint_wrappers=1 \"" + filePath + "\"";
+                psi.UseShellExecute = false;
+                psi.RedirectStandardOutput = true;
+                psi.RedirectStandardError = true;
+                psi.CreateNoWindow = true;
+                using (var proc = Process.Start(psi))
+                {
+                    string stdout = proc.StandardOutput.ReadToEnd();
+                    proc.WaitForExit(10000);
+                    string curType = "", curCodec = "", curPix = "", curAvg = "", curR = "";
+                    string[] lines = (stdout + "\n[END]").Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+                    Action flushStream = () =>
+                    {
+                        if (curType == "video" && string.IsNullOrEmpty(info.Codec))
+                        {
+                            info.Codec = curCodec;
+                            info.PixFmt = curPix;
+                            double f = ParseRational(curAvg);
+                            if (f <= 0 || f > 240) f = ParseRational(curR);
+                            if (f > 0 && f <= 240) info.Fps = Math.Round(f, 3);
+                        }
+                        else if (curType == "audio" && string.IsNullOrEmpty(info.AudioCodec))
+                        {
+                            info.AudioCodec = curCodec;
+                        }
+                        curType = ""; curCodec = ""; curPix = ""; curAvg = ""; curR = "";
+                    };
+                    foreach (string raw in lines)
+                    {
+                        string l = raw.Trim();
+                        if (l == "[END]") { flushStream(); break; }
+                        int eq = l.IndexOf('=');
+                        if (eq <= 0) continue;
+                        string k = l.Substring(0, eq).Trim();
+                        string v = l.Substring(eq + 1).Trim();
+                        if (k == "codec_name" && !string.IsNullOrEmpty(curCodec)) flushStream();
+                        if (k == "codec_type") curType = v;
+                        else if (k == "codec_name") curCodec = v;
+                        else if (k == "pix_fmt") curPix = v;
+                        else if (k == "avg_frame_rate") curAvg = v;
+                        else if (k == "r_frame_rate") curR = v;
+                        else if (k == "duration" && info.Duration <= 0)
+                        {
+                            double durVal;
+                            if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out durVal) && durVal > 0)
+                                info.Duration = durVal;
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        if (!string.IsNullOrEmpty(info.Codec))
+            info.Compatible = IsBrowserCompatible(ext, info.Codec, info.PixFmt, info.AudioCodec);
+        else
+            info.Compatible = (ext == ".mp4" || ext == ".webm" || ext == ".m4v");
+
+        return info;
+    }
+
+    private string SafeRelativeVideoPath(string rawRel, out string fullPath)
+    {
+        fullPath = null;
+        if (string.IsNullOrWhiteSpace(rawRel)) return null;
+        string norm = rawRel.Replace('\\', '/').TrimStart('/');
+        string[] segs = norm.Split('/');
+        if (segs.Length == 0) return null;
+        char[] badChars = Path.GetInvalidFileNameChars();
+        for (int i = 0; i < segs.Length; i++)
+        {
+            string s = segs[i];
+            if (string.IsNullOrWhiteSpace(s) || s == "." || s == ".." || s.StartsWith(".")) return null;
+            if (s.IndexOfAny(badChars) >= 0) return null;
+        }
+        string cleanRel = string.Join("/", segs);
+        string rootFull = Path.GetFullPath(_videoDir);
+        if (!rootFull.EndsWith(Path.DirectorySeparatorChar.ToString())) rootFull += Path.DirectorySeparatorChar;
+        string cand = Path.GetFullPath(Path.Combine(_videoDir, cleanRel.Replace('/', Path.DirectorySeparatorChar)));
+        if (!cand.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase)) return null;
+        fullPath = cand;
+        return cleanRel;
+    }
+
+    private string FormatJobJson(TranscodeJob job, int queuePos)
+    {
+        double elapsed = job.State == "running" ? Math.Max(0, (DateTime.UtcNow - job.StartedUtc).TotalSeconds) : 0;
+        return "{\"ok\":" + (job.State == "error" ? "false" : "true")
+            + ",\"state\":" + JsonStr(job.State)
+            + ",\"queuePos\":" + queuePos
+            + ",\"percent\":" + job.Percent.ToString("0.0", CultureInfo.InvariantCulture)
+            + ",\"outSec\":" + job.OutSec.ToString("0.00", CultureInfo.InvariantCulture)
+            + ",\"totalSec\":" + job.TotalSec.ToString("0.00", CultureInfo.InvariantCulture)
+            + ",\"speed\":" + JsonStr(job.Speed)
+            + ",\"elapsedSec\":" + elapsed.ToString("0.0", CultureInfo.InvariantCulture)
+            + ",\"transcoded\":" + (job.Transcoded ? "true" : "false")
+            + ",\"cached\":" + (job.Cached ? "true" : "false")
+            + ",\"url\":" + JsonStr(job.Url)
+            + ",\"codec\":" + JsonStr(job.Codec)
+            + ",\"error\":" + (job.Error == null ? "null" : JsonStr(job.Error))
+            + "}";
+    }
+
+    private void HandleTranscodeStatus(NetworkStream ns, string name)
+    {
+        if (name == null)
+        {
+            SendText(ns, 400, "Bad Request", "application/json; charset=utf-8", "{\"ok\":false,\"state\":\"error\",\"error\":\"Invalid video name\"}");
+            return;
+        }
+        TranscodeJob job = null;
+        int qPos = 0;
+        lock (_transcodeLock)
+        {
+            _jobs.TryGetValue(name, out job);
+            if (job != null && job.State == "queued")
+            {
+                int idx = _queue.IndexOf(job);
+                qPos = idx >= 0 ? (idx + 1) : 1;
+            }
+        }
+        if (job == null)
+        {
+            SendText(ns, 200, "OK", "application/json; charset=utf-8", "{\"ok\":true,\"state\":\"idle\",\"queuePos\":0,\"percent\":0}");
+            return;
+        }
+        SendText(ns, 200, "OK", "application/json; charset=utf-8", FormatJobJson(job, qPos));
+    }
+
+    private void HandlePrecacheStatus(NetworkStream ns)
+    {
+        TranscodeJob active = null;
+        int queued = 0, done = 0, errored = 0;
+        lock (_transcodeLock)
+        {
+            foreach (var kv in _jobs)
+            {
+                var j = kv.Value;
+                if (j.State == "running") active = j;
+                else if (j.State == "queued") queued++;
+                else if (j.State == "done") done++;
+                else if (j.State == "error") errored++;
+            }
+        }
+        int total = done + queued + (active != null ? 1 : 0);
+        string json = "{"
+            + "\"active\":" + (active == null ? "null" : JsonStr(active.VideoName))
+            + ",\"percent\":" + (active == null ? "0" : active.Percent.ToString("0.0", CultureInfo.InvariantCulture))
+            + ",\"speed\":" + JsonStr(active == null ? "" : active.Speed)
+            + ",\"queued\":" + queued
+            + ",\"done\":" + done
+            + ",\"errored\":" + errored
+            + ",\"total\":" + total
+            + "}";
+        SendText(ns, 200, "OK", "application/json; charset=utf-8", json);
+    }
+
+    private TranscodeJob EnqueueTranscode(string relName, string srcPath, VideoProbe probe, bool priority, out int queuePos)
+    {
+        var fi = new FileInfo(srcPath);
+        string safeKey = Regex.Replace(relName, @"[^A-Za-z0-9._-]", "_");
+        string cacheName = string.Format("{0}_{1}_{2}.mp4", safeKey, fi.Length, fi.LastWriteTimeUtc.Ticks);
+        string cachePath = Path.Combine(_cacheDir, cacheName);
+
+        queuePos = 0;
+        lock (_transcodeLock)
+        {
+            if (File.Exists(cachePath) && new FileInfo(cachePath).Length > 0)
+            {
+                var doneJob = new TranscodeJob
+                {
+                    VideoName = relName,
+                    SrcPath = srcPath,
+                    CachePath = cachePath,
+                    CacheName = cacheName,
+                    Probe = probe,
+                    State = "done",
+                    Percent = 100.0,
+                    OutSec = probe.Duration,
+                    TotalSec = probe.Duration,
+                    Transcoded = true,
+                    Cached = true,
+                    Url = "/video-cache/" + Uri.EscapeDataString(cacheName),
+                    Codec = "h264 (yuv420p)"
+                };
+                _jobs[relName] = doneJob;
+                return doneJob;
+            }
+
+            TranscodeJob existing;
+            if (_jobs.TryGetValue(relName, out existing))
+            {
+                if (existing.State == "running") return existing;
+                if (existing.State == "queued")
+                {
+                    if (priority)
+                    {
+                        _queue.Remove(existing);
+                        _queue.Insert(0, existing);
+                    }
+                    queuePos = _queue.IndexOf(existing) + 1;
+                    return existing;
+                }
+            }
+
+            var job = new TranscodeJob
+            {
+                VideoName = relName,
+                SrcPath = srcPath,
+                CachePath = cachePath,
+                CacheName = cacheName,
+                Probe = probe,
+                State = "queued",
+                Percent = 0,
+                OutSec = 0,
+                TotalSec = probe.Duration,
+                Speed = "",
+                Transcoded = true,
+                Cached = false,
+                Codec = "h264 (yuv420p)",
+                StartedUtc = DateTime.UtcNow
+            };
+            _jobs[relName] = job;
+            if (priority) _queue.Insert(0, job);
+            else _queue.Add(job);
+            queuePos = _queue.IndexOf(job) + 1;
+
+            if (!_workerRunning)
+            {
+                _workerRunning = true;
+                ThreadPool.QueueUserWorkItem(_ => TranscodeWorkerLoop());
+            }
+            return job;
+        }
+    }
+
+    private void TranscodeWorkerLoop()
+    {
+        while (_running)
+        {
+            TranscodeJob job = null;
+            lock (_transcodeLock)
+            {
+                if (_queue.Count == 0)
+                {
+                    _workerRunning = false;
+                    return;
+                }
+                job = _queue[0];
+                _queue.RemoveAt(0);
+                job.State = "running";
+                job.StartedUtc = DateTime.UtcNow;
+            }
+            RunTranscodeJob(job);
+        }
+        lock (_transcodeLock) { _workerRunning = false; }
+    }
+
+    private void RunTranscodeJob(TranscodeJob job)
+    {
+        if (File.Exists(job.CachePath) && new FileInfo(job.CachePath).Length > 0)
+        {
+            job.Percent = 100.0;
+            job.Cached = true;
+            job.Url = "/video-cache/" + Uri.EscapeDataString(job.CacheName);
+            job.State = "done";
+            return;
+        }
+        string tmpPath = job.CachePath + ".tmp.mp4";
+        var sw = Stopwatch.StartNew();
+        WriteLog("INFO", "TRANSCODE", string.Format("Start {0} ({1}/{2}, {3:0.1}s) -> H.264 yuv420p", job.VideoName, job.Probe.Codec, job.Probe.PixFmt, job.Probe.Duration));
+        try
+        {
+            if (!Directory.Exists(_cacheDir)) Directory.CreateDirectory(_cacheDir);
+            if (File.Exists(tmpPath)) File.Delete(tmpPath);
+
+            var psi = new ProcessStartInfo();
+            psi.FileName = _ffmpegPath;
+            psi.Arguments = "-y -i \"" + job.SrcPath + "\" -map 0:v:0 -map 0:a:0? -vf \"scale=trunc(iw/2)*2:trunc(ih/2)*2\" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -g 30 -keyint_min 15 -movflags +faststart -c:a aac -b:a 128k -progress pipe:1 -nostats \"" + tmpPath + "\"";
+            psi.UseShellExecute = false;
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
+            psi.CreateNoWindow = true;
+
+            var errBuf = new StringBuilder();
+            using (var proc = Process.Start(psi))
+            {
+                lock (_transcodeLock) { _activeFfmpeg = proc; }
+                proc.ErrorDataReceived += (s, ev) =>
+                {
+                    if (ev.Data != null && errBuf.Length < 4000)
+                        errBuf.AppendLine(ev.Data);
+                };
+                proc.BeginErrorReadLine();
+
+                string line;
+                while ((line = proc.StandardOutput.ReadLine()) != null)
+                {
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    string k = line.Substring(0, eq).Trim();
+                    string v = line.Substring(eq + 1).Trim();
+                    if (k == "out_time_us" || k == "out_time_ms")
+                    {
+                        long us;
+                        if (long.TryParse(v, out us) && us >= 0)
+                        {
+                            double sec = us / 1000000.0;
+                            job.OutSec = sec;
+                            if (job.TotalSec > 0)
+                            {
+                                double pct = (sec / job.TotalSec) * 100.0;
+                                if (pct > 99.5) pct = 99.5;
+                                if (pct < 0) pct = 0;
+                                job.Percent = pct;
+                            }
+                        }
+                    }
+                    else if (k == "speed")
+                    {
+                        if (v != "N/A") job.Speed = v;
+                    }
+                    else if (k == "progress" && v == "end")
+                    {
+                        job.Percent = 99.5;
+                    }
+                }
+                proc.WaitForExit();
+                lock (_transcodeLock) { if (_activeFfmpeg == proc) _activeFfmpeg = null; }
+                if (!_running)
+                {
+                    job.Error = "서버 종료로 변환이 중단되었습니다.";
+                    job.State = "error";
+                }
+                else if (proc.ExitCode != 0 || !File.Exists(tmpPath) || new FileInfo(tmpPath).Length == 0)
+                {
+                    string stderr = errBuf.ToString();
+                    job.Error = "ffmpeg 변환 실패 (code " + proc.ExitCode + ")";
+                    job.State = "error";
+                    WriteLog("ERROR", "TRANSCODE", job.Error + ": " + (stderr.Length > 300 ? stderr.Substring(stderr.Length - 300) : stderr));
+                }
+                else
+                {
+                    if (File.Exists(job.CachePath)) File.Delete(job.CachePath);
+                    File.Move(tmpPath, job.CachePath);
+                    job.Percent = 100.0;
+                    if (job.TotalSec > 0) job.OutSec = job.TotalSec;
+                    job.Url = "/video-cache/" + Uri.EscapeDataString(job.CacheName);
+                    job.State = "done";
+                    WriteLog("INFO", "TRANSCODE", string.Format("Done {0} -> .web_cache/{1} ({2:0.1}s)", job.VideoName, job.CacheName, sw.Elapsed.TotalSeconds));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            lock (_transcodeLock) { _activeFfmpeg = null; }
+            job.Error = "ffmpeg 실행 오류: " + ex.Message;
+            job.State = "error";
+            WriteLog("ERROR", "TRANSCODE", job.Error);
+        }
+        finally
+        {
+            try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
+        }
+    }
+
+    private void HandleEnsurePlayable(NetworkStream ns, string relName, string srcPath, bool force, bool isAsync)
+    {
+        if (relName == null || srcPath == null)
+        {
+            SendText(ns, 400, "Bad Request", "application/json; charset=utf-8", "{\"ok\":false,\"state\":\"error\",\"error\":\"Invalid video name\"}");
+            return;
+        }
+        if (!File.Exists(srcPath))
+        {
+            SendText(ns, 404, "Not Found", "application/json; charset=utf-8", "{\"ok\":false,\"state\":\"error\",\"error\":\"Video not found\"}");
+            return;
+        }
+
+        var probe = ProbeVideo(srcPath);
+        if (!force && probe.Compatible)
+        {
+            string[] parts = relName.Split('/');
+            for (int i = 0; i < parts.Length; i++) parts[i] = Uri.EscapeDataString(parts[i]);
+            SendText(ns, 200, "OK", "application/json; charset=utf-8",
+                "{\"ok\":true,\"state\":\"done\",\"queuePos\":0,\"percent\":100,\"transcoded\":false,\"cached\":false,\"url\":" + JsonStr("/video/" + string.Join("/", parts)) + ",\"codec\":" + JsonStr(probe.Codec) + "}");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(_ffmpegPath))
+        {
+            SendText(ns, 500, "Internal Server Error", "application/json; charset=utf-8",
+                "{\"ok\":false,\"state\":\"error\",\"error\":\"ffmpeg가 설치되어 있지 않아 자동 코덱 변환을 할 수 없습니다.\"}");
+            return;
+        }
+
+        int qPos;
+        var job = EnqueueTranscode(relName, srcPath, probe, true, out qPos);
+
+        if (isAsync)
+        {
+            SendText(ns, 200, "OK", "application/json; charset=utf-8", FormatJobJson(job, qPos));
+            return;
+        }
+
+        while (job.State == "queued" || job.State == "running") Thread.Sleep(200);
+        int code = job.State == "error" ? 500 : 200;
+        string reason = job.State == "error" ? "Internal Server Error" : "OK";
+        SendText(ns, code, reason, "application/json; charset=utf-8", FormatJobJson(job, 0));
+    }
+
+    private void CollectVideosRecursive(string dir, string relPrefix, HashSet<string> exts, List<VideoFileEntry> list)
+    {
+        try
+        {
+            foreach (var f in Directory.GetFiles(dir))
+            {
+                var fi = new FileInfo(f);
+                if (!exts.Contains(fi.Extension)) continue;
+                string rel = string.IsNullOrEmpty(relPrefix) ? fi.Name : (relPrefix + "/" + fi.Name);
+                string stem = Path.GetFileNameWithoutExtension(fi.Name);
+                string relNoExt = string.IsNullOrEmpty(relPrefix) ? stem : (relPrefix + "/" + stem);
+                string flatStem = Regex.Replace(relNoExt, @"[/\\]+", "_");
+                list.Add(new VideoFileEntry { RelName = rel, Info = fi, Stem = stem, FlatStem = flatStem });
+            }
+            foreach (var sub in Directory.GetDirectories(dir))
+            {
+                string subName = Path.GetFileName(sub);
+                if (string.IsNullOrEmpty(subName) || subName.StartsWith(".")) continue;
+                string nextPrefix = string.IsNullOrEmpty(relPrefix) ? subName : (relPrefix + "/" + subName);
+                CollectVideosRecursive(sub, nextPrefix, exts, list);
+            }
+        }
+        catch { }
+    }
+
     private void SendVideosJson(NetworkStream ns)
     {
-        var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp4", ".webm", ".mov", ".mkv", ".avi", ".m4v" };
+        var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp4", ".webm", ".mov", ".mkv", ".avi", ".m4v", ".ts", ".mts", ".wmv", ".flv", ".3gp", ".mpg", ".mpeg" };
         var outAss = new List<string>();
         var refAss = new List<string>();
         if (Directory.Exists(_outputDir))
@@ -555,35 +1183,53 @@ public class MiniAssServer
         refAss.Sort(StringComparer.OrdinalIgnoreCase);
 
         var sb = new StringBuilder();
-        sb.Append("{\"videos\":[");
+        sb.Append("{\"ffmpeg\":").Append(HasFfmpeg ? "true" : "false").Append(",\"videos\":[");
         if (Directory.Exists(_videoDir))
         {
-            var files = new List<FileInfo>();
-            foreach (var f in Directory.GetFiles(_videoDir))
+            var files = new List<VideoFileEntry>();
+            CollectVideosRecursive(_videoDir, "", exts, files);
+            files.Sort((a, b) => string.Compare(a.RelName, b.RelName, StringComparison.OrdinalIgnoreCase));
+
+            var stemCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in files)
             {
-                var fi = new FileInfo(f);
-                if (exts.Contains(fi.Extension)) files.Add(fi);
+                int c;
+                stemCounts.TryGetValue(e.Stem, out c);
+                stemCounts[e.Stem] = c + 1;
             }
-            files.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
 
             bool first = true;
-            foreach (var fi in files)
+            foreach (var entry in files)
             {
-                string stem = Path.GetFileNameWithoutExtension(fi.Name);
-                double fps = DetectMp4Fps(fi.FullName);
-                string outMatch = MatchAssFile(outAss, stem, fps);
-                string refMatch = MatchAssFile(refAss, stem, fps);
+                var fi = entry.Info;
+                var probe = ProbeVideo(fi.FullName);
+                double fps = probe.Fps;
+                bool dupStem = stemCounts[entry.Stem] > 1;
+                string primaryStem = dupStem ? entry.FlatStem : entry.Stem;
+
+                string outMatch = MatchAssFile(outAss, entry.FlatStem, fps) ?? (!dupStem ? MatchAssFile(outAss, entry.Stem, fps) : null);
+                string refMatch = MatchAssFile(refAss, entry.FlatStem, fps) ?? (!dupStem ? MatchAssFile(refAss, entry.Stem, fps) : null);
                 string loadFile = outMatch ?? refMatch;
                 string loadSource = outMatch != null ? "output" : (refMatch != null ? "ass" : "none");
-                string defAss = outMatch ?? refMatch ?? (stem + ".ass");
+                string defAss = outMatch ?? refMatch ?? (primaryStem + ".ass");
+
+                // Automatically enqueue incompatible videos for background sequential pre-transcoding
+                if (!probe.Compatible && HasFfmpeg)
+                {
+                    int dummyPos;
+                    EnqueueTranscode(entry.RelName, fi.FullName, probe, false, out dummyPos);
+                }
 
                 if (!first) sb.Append(',');
                 first = false;
                 sb.Append("{")
-                  .Append("\"name\":").Append(JsonStr(fi.Name)).Append(",")
-                  .Append("\"stem\":").Append(JsonStr(stem)).Append(",")
+                  .Append("\"name\":").Append(JsonStr(entry.RelName)).Append(",")
+                  .Append("\"stem\":").Append(JsonStr(primaryStem)).Append(",")
                   .Append("\"size\":").Append(fi.Length).Append(",")
-                  .Append("\"fps\":").Append(fps.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(",")
+                  .Append("\"fps\":").Append(fps.ToString(CultureInfo.InvariantCulture)).Append(",")
+                  .Append("\"codec\":").Append(JsonStr(probe.Codec)).Append(",")
+                  .Append("\"pixFmt\":").Append(JsonStr(probe.PixFmt)).Append(",")
+                  .Append("\"compatible\":").Append(probe.Compatible ? "true" : "false").Append(",")
                   .Append("\"outputAss\":").Append(outMatch == null ? "null" : JsonStr(outMatch)).Append(",")
                   .Append("\"refAss\":").Append(refMatch == null ? "null" : JsonStr(refMatch)).Append(",")
                   .Append("\"loadFile\":").Append(loadFile == null ? "null" : JsonStr(loadFile)).Append(",")

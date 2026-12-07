@@ -1,5 +1,6 @@
 # Excluded data and output directories
-video/
+video/*
+!video/.gitkeep
 output/
 ass/
 

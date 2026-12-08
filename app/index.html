@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bayley GM ASS Annotator</title>
+<title>Bayley-4 ASS Annotator (GM · FM · CG)</title>
 <style>
   :root {
     --bg: #111318;
@@ -68,7 +68,7 @@
   }
   .brand { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-right: 2px; white-space: nowrap; }
   .topbar select#videoSelect { flex: 0 1 230px; min-width: 120px; }
-  .topbar input#assNameInput { flex: 0 1 175px; min-width: 100px; }
+  .topbar input#assNameInput { flex: 0 1 225px; min-width: 120px; }
   .topbar select#formatSelect { flex: 0 1 150px; min-width: 90px; }
   .out-prefix {
     font-size: 11px; color: var(--green);
@@ -327,6 +327,18 @@
     background: rgba(79, 140, 255, 0.55);
     z-index: 3;
   }
+  .timeline-seg.dom-fm {
+    background: rgba(20, 184, 166, 0.34);
+    border-color: #14b8a6;
+    color: #ccfbf1;
+  }
+  .timeline-seg.dom-fm:hover { background: rgba(20, 184, 166, 0.52); }
+  .timeline-seg.dom-cg {
+    background: rgba(167, 139, 250, 0.34);
+    border-color: #a78bfa;
+    color: #ede9fe;
+  }
+  .timeline-seg.dom-cg:hover { background: rgba(167, 139, 250, 0.52); }
   .timeline-seg.selected {
     background: rgba(46, 204, 113, 0.45);
     border-color: var(--green);
@@ -450,6 +462,61 @@
   .chip .x { opacity: 0.75; font-weight: 700; margin-left: 2px; }
   .chip .x:hover { opacity: 1; color: #fff; }
 
+  .domain-tabs {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .domain-tab {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 4px;
+  }
+  .domain-tab:hover { color: var(--text); border-color: #45506b; background: var(--panel2); }
+  .domain-tab .domain-count {
+    font-family: Consolas, monospace;
+    font-size: 10px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.08);
+    color: inherit;
+  }
+  .domain-tab kbd {
+    font-family: Consolas, monospace;
+    font-size: 9.5px;
+    padding: 0 3px;
+    border-radius: 3px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(0,0,0,0.25);
+    opacity: 0.85;
+  }
+  .domain-tab.active[data-domain="GM"] { background: rgba(79, 140, 255, 0.22); border-color: #4f8cff; color: #bfdbfe; }
+  .domain-tab.active[data-domain="FM"] { background: rgba(20, 184, 166, 0.22); border-color: #14b8a6; color: #99f6e4; }
+  .domain-tab.active[data-domain="CG"] { background: rgba(167, 139, 250, 0.22); border-color: #a78bfa; color: #ddd6fe; }
+  .domain-tab.active[data-domain="ALL"] { background: rgba(148, 163, 184, 0.22); border-color: #94a3b8; color: #f1f5f9; }
+  .dom-badge {
+    display: inline-block;
+    font-family: Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0 5px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .dom-badge.GM { background: rgba(79, 140, 255, 0.25); color: #93c5fd; border: 1px solid rgba(79, 140, 255, 0.45); }
+  .dom-badge.FM { background: rgba(20, 184, 166, 0.25); color: #5eead4; border: 1px solid rgba(20, 184, 166, 0.45); }
+  .dom-badge.CG { background: rgba(167, 139, 250, 0.25); color: #d8b4fe; border: 1px solid rgba(167, 139, 250, 0.45); }
+
   .label-picker { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
   .label-picker input.item-jump {
     width: 82px;
@@ -509,7 +576,9 @@
   .seg-item:hover { border-color: #4b5878; }
   .seg-item.selected { border-color: var(--green); background: rgba(46, 204, 113, 0.08); }
   .seg-idx { color: var(--muted); font-size: 10.5px; text-align: center; }
+  .seg-time-wrap { display: flex; flex-direction: column; line-height: 1.25; }
   .seg-time { font-family: Consolas, monospace; font-size: 11px; color: #cbd5e1; }
+  .seg-frames { font-family: Consolas, monospace; font-size: 10.5px; color: #93c5fd; }
   .seg-dur {
     font-family: Consolas, monospace; font-size: 11px; font-weight: 700;
     color: #86efac; text-align: right;
@@ -581,13 +650,13 @@
 <div class="app">
   <!-- Top Bar -->
   <div class="topbar">
-    <span class="brand">Bayley GM ASS</span>
+    <span class="brand">Bayley-4 ASS</span>
     <select id="videoSelect" title="video 폴더의 영상 선택 (●:output 저장됨, ◐:ass 참조, ○:신규)"></select>
     <span class="out-prefix">output/</span>
     <input id="assNameInput" type="text" placeholder="output.ass" title="output 폴더에 저장될 ASS 파일명">
     <select id="formatSelect" title="ASS 텍스트 출력 형식">
-      <option value="slash">GM,30,2/GM,32,1</option>
-      <option value="pipe">GM_30 (Score: 2) | ...</option>
+      <option value="slash">GM,30,2 / FM,12,1 / CG,5,2</option>
+      <option value="pipe">GM_30 (Score: 2) | FM_12 ...</option>
     </select>
     <span id="dirtyDot" class="dirty-dot" title="저장되지 않은 변경사항"></span>
     <button id="saveBtn" class="primary" title="output 폴더에 저장 (Ctrl+S)">output 저장</button>
@@ -732,10 +801,18 @@
           <span style="color:var(--muted); font-size:11px;">구간을 선택하고 항목(↑/↓, G)과 점수(0/1/2)를 입력하세요.</span>
         </div>
 
+        <!-- Domain Switcher (GM / FM / CG / ALL) -->
+        <div id="domainTabs" class="domain-tabs" role="tablist" aria-label="Bayley-4 평가 영역">
+          <button type="button" class="domain-tab active" data-domain="GM" title="대동작 Gross Motor (단축키 Q)"><kbd>Q</kbd> 대동작 GM <span class="domain-count" id="cntGM">0</span></button>
+          <button type="button" class="domain-tab" data-domain="FM" title="소동작 Fine Motor (단축키 W)"><kbd>W</kbd> 소동작 FM <span class="domain-count" id="cntFM">0</span></button>
+          <button type="button" class="domain-tab" data-domain="CG" title="인지 Cognitive Scale (단축키 E)"><kbd>E</kbd> 인지 CG <span class="domain-count" id="cntCG">0</span></button>
+          <button type="button" class="domain-tab" data-domain="ALL" title="전체 항목 보기 (단축키 A)"><kbd>A</kbd> 전체 <span class="domain-count" id="cntALL">0</span></button>
+        </div>
+
         <!-- Label Picker -->
         <div class="label-picker">
-          <input id="customNumInput" class="item-jump" type="text" placeholder="G: 번호/검색" title="단축키 G 또는 / : 번호(예: 30) 또는 이름 검색 후 Enter (예: '30 2' 입력 시 GM_30 2점 즉시 추가)">
-          <select id="actionSelect" title="Bayley GM 항목 선택 (단축키 ↑ / ↓)"></select>
+          <input id="customNumInput" class="item-jump" type="text" placeholder="G: 번호/검색" title="단축키 G 또는 / : 번호(예: 30, FM12, CG5) 또는 이름 검색 후 Enter (예: '30 2' 또는 'FM12 2' 입력 시 즉시 추가)">
+          <select id="actionSelect" title="Bayley-4 항목 선택 (단축키 ↑ / ↓)"></select>
           <div class="score-btns">
             <button class="score-btn s0" onclick="addLabelScore(0)" title="0점 추가 (키보드 0)">0점<kbd>0</kbd></button>
             <button class="score-btn s1" onclick="addLabelScore(1)" title="1점 추가 (키보드 1)">1점<kbd>1</kbd></button>
@@ -749,7 +826,7 @@
         <!-- Raw Text -->
         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
           <span style="font-size:11px; color:var(--muted); white-space:nowrap;">ASS</span>
-          <input id="rawTextInput" type="text" style="flex:1; font-family:Consolas,monospace; padding:3px 6px;" placeholder="예: GM,30,2/GM,32,1">
+          <input id="rawTextInput" type="text" style="flex:1; font-family:Consolas,monospace; padding:3px 6px;" placeholder="예: GM,30,2/FM,12,1/CG,5,2">
         </div>
       </div>
 
@@ -770,6 +847,7 @@
     <span class="sc-group sc-hi"><kbd>←</kbd><kbd>→</kbd> / <kbd>,</kbd><kbd>.</kbd> ±1프레임</span>
     <span class="sc-group"><kbd>Shift+←→</kbd> ±1초</span>
     <span class="sc-group"><kbd>J</kbd>/<kbd>L</kbd> ±5초</span>
+    <span class="sc-group sc-hi"><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd>/<kbd>A</kbd> GM·FM·CG/전체</span>
     <span class="sc-group sc-hi"><kbd>↑</kbd><kbd>↓</kbd> 항목이동</span>
     <span class="sc-group sc-hi"><kbd>G</kbd> 항목번호/검색</span>
     <span class="sc-group sc-hi"><kbd>0</kbd><kbd>1</kbd><kbd>2</kbd> 점수부여</span>
@@ -805,8 +883,16 @@
 <div id="toast" class="toast"></div>
 
 <script>
+const DOMAIN_ORDER = ['GM', 'FM', 'CG'];
+const DOMAIN_META = {
+  GM: { code: 'GM', label: '대동작', nameEn: 'Gross Motor' },
+  FM: { code: 'FM', label: '소동작', nameEn: 'Fine Motor' },
+  CG: { code: 'CG', label: '인지', nameEn: 'Cognitive Scale' }
+};
+
 const state = {
-  config: { action_group: { actions: {}, clusters: {} }, motion_ko: {} },
+  config: { action_group: { actions: {}, clusters: {} }, motion_ko: {}, domains: {} },
+  currentDomain: 'GM',
   ffmpegAvailable: false,
   transcodeTried: new Set(),
   videos: [],
@@ -867,6 +953,8 @@ function startVfcFpsProbe() {
       state.detectedFps = best;
       state.fpsSource = 'vfc';
       updateFpsLabel();
+      renderSegmentList();
+      renderEditor();
       updatePlayhead();
       return;
     }
@@ -919,22 +1007,48 @@ function parseAssTime(str) {
   return h * 3600 + min * 60 + s + frac;
 }
 
-// --- Label parsing & formatting ---
+// --- Label parsing & formatting (GM / FM / CG) ---
+function parseItemKey(key) {
+  const m = String(key || '').trim().match(/^(GM|FM|CG)_(\d+)$/i);
+  if (!m) return null;
+  return { domain: m[1].toUpperCase(), num: m[2] };
+}
+
+function getActiveItemDomain() {
+  if (state.currentDomain && state.currentDomain !== 'ALL') return state.currentDomain;
+  const selParsed = parseItemKey($('actionSelect')?.value);
+  return selParsed ? selParsed.domain : 'GM';
+}
+
+function parseItemKeyInput(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  const prefixed = s.match(/^(GM|FM|CG)\s*[_\-\s,]?\s*(\d+)$/i);
+  if (prefixed) {
+    return `${prefixed[1].toUpperCase()}_${prefixed[2]}`;
+  }
+  const numOnly = s.match(/^(\d+)$/);
+  if (numOnly) {
+    return `${getActiveItemDomain()}_${numOnly[1]}`;
+  }
+  return null;
+}
+
 function parseLabelsFromText(text) {
   const t = (text || '').trim();
   if (!t) return [];
   const labels = [];
-  if (t.includes('GM,')) {
+  if (/\b(?:GM|FM|CG)\s*,/i.test(t)) {
     for (const part of t.split('/')) {
-      const m = part.trim().match(/^GM\s*,\s*(\d+)\s*,\s*([012])$/i);
-      if (m) labels.push({ num: m[1], score: m[2] });
+      const m = part.trim().match(/^(GM|FM|CG)\s*,\s*(\d+)\s*,\s*([012])$/i);
+      if (m) labels.push({ domain: m[1].toUpperCase(), num: m[2], score: m[3] });
     }
     if (labels.length) return labels;
   }
-  if (t.includes('GM_')) {
+  if (/\b(?:GM|FM|CG)_/i.test(t)) {
     for (const part of t.split('|')) {
-      const m = part.trim().match(/^GM_(\d+)\s*\(\s*Score\s*:\s*([012])\s*\)$/i);
-      if (m) labels.push({ num: m[1], score: m[2] });
+      const m = part.trim().match(/^(GM|FM|CG)_(\d+)\s*\(\s*Score\s*:\s*([012])\s*\)$/i);
+      if (m) labels.push({ domain: m[1].toUpperCase(), num: m[2], score: m[3] });
     }
     if (labels.length) return labels;
   }
@@ -944,9 +1058,9 @@ function parseLabelsFromText(text) {
 function formatLabels(labels, format) {
   if (!labels || !labels.length) return '';
   if (format === 'pipe') {
-    return labels.map(l => `GM_${l.num} (Score: ${l.score})`).join(' | ');
+    return labels.map(l => `${l.domain || 'GM'}_${l.num} (Score: ${l.score})`).join(' | ');
   }
-  return labels.map(l => `GM,${l.num},${l.score}`).join('/');
+  return labels.map(l => `${l.domain || 'GM'},${l.num},${l.score}`).join('/');
 }
 
 function buildLabelSummary() {
@@ -954,7 +1068,7 @@ function buildLabelSummary() {
   for (const seg of state.segments) {
     if (seg.labels.length) {
       for (const l of seg.labels) {
-        const k = `GM_${l.num}(${l.score})`;
+        const k = `${l.domain || 'GM'}_${l.num}(${l.score})`;
         counts[k] = (counts[k] || 0) + 1;
       }
     } else if (seg.rawText) {
@@ -1008,7 +1122,7 @@ function defaultAssHeader(videoName) {
   const h = video.videoHeight || 1080;
   const fps = formatFpsValue(getEffectiveFps());
   return `[Script Info]
-; Script generated by Bayley GM ASS Annotator
+; Script generated by Bayley-4 ASS Annotator
 Title: ${videoName || 'Untitled'}
 ScriptType: v4.00+
 WrapStyle: 0
@@ -1045,8 +1159,8 @@ function parseAssContent(content) {
         const text = parts.slice(9).join(',').trim();
         if (start !== null && end !== null) {
           if (!detectedFormat && text) {
-            if (text.includes('GM_')) detectedFormat = 'pipe';
-            else if (text.includes('GM,')) detectedFormat = 'slash';
+            if (/\b(?:GM|FM|CG)_/i.test(text)) detectedFormat = 'pipe';
+            else if (/\b(?:GM|FM|CG),/i.test(text)) detectedFormat = 'slash';
           }
           segments.push({ id: state.nextId++, start, end, labels: parseLabelsFromText(text), rawText: text });
         }
@@ -1185,6 +1299,86 @@ function parseMotionMarkdown(mdText) {
 }
 
 // --- Init ---
+function registerDomainItems(cfg, domainCode, itemsObj, sourceFile) {
+  if (!itemsObj || typeof itemsObj !== 'object') return 0;
+  let count = 0;
+  for (const [key, item] of Object.entries(itemsObj)) {
+    if (!item || typeof item !== 'object') continue;
+    const parsedKey = parseItemKey(key);
+    const dom = parsedKey ? parsedKey.domain : domainCode;
+    const itemNum = item.item_number != null
+      ? Number(item.item_number)
+      : (parsedKey ? parseInt(parsedKey.num, 10) : 0);
+    cfg.action_group.actions[key] = {
+      domain: dom,
+      itemNumber: itemNum,
+      sourceFile: sourceFile || '',
+      name: item.title_en || item.title_ko || key,
+      alias: item.title_en || '',
+      desc: item.title_ko || '',
+      materials: item.materials_ko || '',
+      position: item.position_ko || '',
+      related: Array.isArray(item.related_items) ? item.related_items.join(', ') : '',
+      instructions: item.instructions_ko || '',
+      record: '',
+      caregiverQuestion: ''
+    };
+    const koScores = {};
+    if (item.scoring_criteria_ko && typeof item.scoring_criteria_ko === 'object') {
+      for (const [sc, txt] of Object.entries(item.scoring_criteria_ko)) {
+        koScores[String(sc)] = { ko: String(txt || '') };
+      }
+    }
+    cfg.motion_ko[key] = koScores;
+    count++;
+  }
+  return count;
+}
+
+function updateDomainTabUI() {
+  const counts = { GM: 0, FM: 0, CG: 0 };
+  const actions = state.config.action_group?.actions || {};
+  for (const [key, act] of Object.entries(actions)) {
+    const dom = act.domain || parseItemKey(key)?.domain || 'GM';
+    if (counts[dom] !== undefined) counts[dom]++;
+  }
+  const total = counts.GM + counts.FM + counts.CG;
+  if ($('cntGM')) $('cntGM').textContent = String(counts.GM);
+  if ($('cntFM')) $('cntFM').textContent = String(counts.FM);
+  if ($('cntCG')) $('cntCG').textContent = String(counts.CG);
+  if ($('cntALL')) $('cntALL').textContent = String(total);
+
+  document.querySelectorAll('#domainTabs .domain-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.domain === state.currentDomain);
+  });
+}
+
+function setDomain(domain, preferredKey = null) {
+  const valid = domain === 'ALL' || DOMAIN_ORDER.includes(domain) ? domain : 'GM';
+  state.currentDomain = valid;
+  updateDomainTabUI();
+  populateActionSelect(preferredKey);
+}
+
+function detectDomainForVideo(videoName, segments) {
+  if (segments && segments.length) {
+    const tally = { GM: 0, FM: 0, CG: 0 };
+    for (const seg of segments) {
+      for (const l of (seg.labels || [])) {
+        if (tally[l.domain] !== undefined) tally[l.domain]++;
+      }
+    }
+    const entries = Object.entries(tally).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]);
+    if (entries.length === 1) return entries[0][0];
+    if (entries.length > 1) return entries[0][0];
+  }
+  const name = String(videoName || '').toLowerCase();
+  if (/fine[_\s-]?motor|소동작|(?:^|[_\s\-/])fm(?:[_\s\-./\d]|$)/.test(name)) return 'FM';
+  if (/cognitive|인지|(?:^|[_\s\-/])cg(?:[_\s\-./\d]|$)/.test(name)) return 'CG';
+  if (/gross[_\s-]?motor|대동작|(?:^|[_\s\-/])gm(?:[_\s\-./\d]|$)/.test(name)) return 'GM';
+  return null;
+}
+
 async function init() {
   try {
     const [cfgRes, vidRes] = await Promise.all([
@@ -1192,17 +1386,34 @@ async function init() {
       fetch('/api/videos')
     ]);
     const cfg = await cfgRes.json();
-    if (cfg.markdown && cfg.markdown.trim()) {
+    cfg.action_group = cfg.action_group || { actions: {}, clusters: {} };
+    cfg.action_group.actions = cfg.action_group.actions || {};
+    cfg.motion_ko = cfg.motion_ko || {};
+
+    let loadedAny = false;
+    if (cfg.domains && typeof cfg.domains === 'object') {
+      for (const code of DOMAIN_ORDER) {
+        const entry = cfg.domains[code];
+        if (entry && entry.data && entry.data.items) {
+          const n = registerDomainItems(cfg, code, entry.data.items, entry.source_file || '');
+          if (n > 0) loadedAny = true;
+        }
+      }
+    }
+    if (!loadedAny && cfg.bayley_4th && cfg.bayley_4th.items) {
+      registerDomainItems(cfg, 'GM', cfg.bayley_4th.items, cfg.source_file || 'bayley_4th.json');
+      cfg.markdown_file = cfg.source_file || 'bayley_4th.json';
+    } else if (!loadedAny && cfg.markdown && cfg.markdown.trim()) {
       const parsed = parseMotionMarkdown(cfg.markdown);
-      cfg.action_group = cfg.action_group || { actions: {}, clusters: {} };
-      cfg.action_group.actions = { ...(cfg.action_group.actions || {}), ...parsed.actions };
-      cfg.motion_ko = { ...(cfg.motion_ko || {}), ...parsed.motion_ko };
+      cfg.action_group.actions = { ...cfg.action_group.actions, ...parsed.actions };
+      cfg.motion_ko = { ...cfg.motion_ko, ...parsed.motion_ko };
     }
     state.config = cfg;
     const vidData = await vidRes.json();
     state.ffmpegAvailable = !!vidData.ffmpeg;
     state.videos = vidData.videos || [];
 
+    updateDomainTabUI();
     populateActionSelect();
     populateVideoSelect();
     startPrecacheMonitor();
@@ -1218,21 +1429,34 @@ async function init() {
   }
 }
 
-function populateActionSelect() {
+function populateActionSelect(preferredKey = null) {
   const sel = $('actionSelect');
+  const prevVal = preferredKey || sel.value;
   sel.innerHTML = '';
   const actions = state.config.action_group?.actions || {};
-  const keys = Object.keys(actions).sort((a, b) => {
-    const na = parseInt(a.replace(/\D/g, ''), 10) || 0;
-    const nb = parseInt(b.replace(/\D/g, ''), 10) || 0;
-    return na - nb;
-  });
+  const keys = Object.keys(actions)
+    .filter(k => {
+      if (state.currentDomain === 'ALL') return true;
+      const dom = actions[k]?.domain || parseItemKey(k)?.domain || 'GM';
+      return dom === state.currentDomain;
+    })
+    .sort((a, b) => {
+      const da = DOMAIN_ORDER.indexOf(actions[a]?.domain || parseItemKey(a)?.domain || 'GM');
+      const db = DOMAIN_ORDER.indexOf(actions[b]?.domain || parseItemKey(b)?.domain || 'GM');
+      if (da !== db) return da - db;
+      const na = actions[a]?.itemNumber || parseInt(a.replace(/\D/g, ''), 10) || 0;
+      const nb = actions[b]?.itemNumber || parseInt(b.replace(/\D/g, ''), 10) || 0;
+      return na - nb;
+    });
   for (const key of keys) {
     const a = actions[key];
     const opt = document.createElement('option');
     opt.value = key;
     opt.textContent = a.alias ? `${key} · ${a.desc} (${a.alias})` : `${key} · ${a.desc}`;
     sel.appendChild(opt);
+  }
+  if (prevVal && keys.includes(prevVal)) {
+    sel.value = prevVal;
   }
   renderRubric();
 }
@@ -1246,7 +1470,15 @@ function populateVideoSelect() {
     const badge = v.outputAss ? '●' : (v.refAss ? '◐' : '○');
     const meta = [];
     if (v.fps > 0) meta.push(`${Number(v.fps.toFixed(2))}fps`);
-    if (v.codec) meta.push(v.compatible === false ? `${v.codec}→H.264` : v.codec);
+    if (v.codec) {
+      if (v.compatible === false) {
+        meta.push(v.canRemux ? `${v.codec}→MP4(복사)` : `${v.codec}→H.264`);
+      } else if (v.tryDirect) {
+        meta.push(`${v.codec}·직접`);
+      } else {
+        meta.push(v.codec);
+      }
+    }
     const metaTag = meta.length ? ` [${meta.join(' · ')}]` : '';
     opt.textContent = `${badge} ${v.name}${metaTag}`;
     sel.appendChild(opt);
@@ -1362,7 +1594,17 @@ async function ensureAndLoadVideo(v, force = false) {
     return;
   }
   const codecLabel = v.codec ? `${v.codec}${v.pixFmt ? '/' + v.pixFmt : ''}` : '비호환 코덱';
-  setVideoOverlay(true, `코덱 호환 변환 중... (${codecLabel} → H.264 yuv420p)`, '최초 1회만 변환되며 video/.web_cache에 캐시됩니다.', true);
+  const isRemux = !!v.canRemux;
+  setVideoOverlay(
+    true,
+    isRemux
+      ? `컨테이너/오디오 리먹싱 중... (${codecLabel} → MP4 비디오 복사)`
+      : `코덱 호환 변환 중... (${codecLabel} → H.264 yuv420p)`,
+    isRemux
+      ? '비디오 재인코딩 없이 빠르게 변환하여 video/.web_cache에 캐시합니다.'
+      : '최초 1회만 변환되며 video/.web_cache에 캐시됩니다.',
+    true
+  );
   updateTranscodeProgressUI({ percent: 0, outSec: 0, totalSec: 0, elapsedSec: 0 });
 
   const finishLoad = (data) => {
@@ -1372,7 +1614,13 @@ async function ensureAndLoadVideo(v, force = false) {
     video.src = data.url;
     video.load();
     if (data.transcoded) {
-      showToast(data.cached ? '캐시된 H.264 호환 영상 로드됨' : 'H.264(yuv420p) 범용 코덱 변환 완료');
+      if (data.cached) {
+        showToast('캐시된 호환 영상 로드됨');
+      } else if (data.mode === 'remux') {
+        showToast('리먹싱 완료 (비디오 무손실 복사)');
+      } else {
+        showToast('H.264(yuv420p) 범용 코덱 변환 완료');
+      }
     }
   };
 
@@ -1469,6 +1717,8 @@ async function loadVideo(videoName) {
   }
 
   if (state.segments.length) state.selectedId = state.segments[0].id;
+  const detectedDomain = detectDomainForVideo(v.name, state.segments);
+  if (detectedDomain) setDomain(detectedDomain);
   setDirty(false);
   renderAll();
 }
@@ -1491,10 +1741,16 @@ function renderSegmentList() {
     const row = document.createElement('div');
     row.className = 'seg-item' + (seg.id === state.selectedId ? ' selected' : '');
     const dur = Math.max(0, seg.end - seg.start);
+    const startF = secToFrame(seg.start);
+    const endF = secToFrame(seg.end);
+    const durF = Math.max(0, endF - startF);
     row.innerHTML = `
       <span class="seg-idx">${idx + 1}</span>
-      <span class="seg-time">${formatAssTime(seg.start)} ~ ${formatAssTime(seg.end)}</span>
-      <span class="seg-dur" title="${dur.toFixed(3)}초 (${Math.round(dur * getEffectiveFps())}프레임)">${dur.toFixed(2)}s</span>
+      <span class="seg-time-wrap">
+        <span class="seg-time">${formatAssTime(seg.start)} ~ ${formatAssTime(seg.end)}</span>
+        <span class="seg-frames" title="시작 프레임 ~ 종료 프레임 (${durF}프레임)">${startF}f ~ ${endF}f</span>
+      </span>
+      <span class="seg-dur" title="${dur.toFixed(3)}초 (${durF}프레임)">${dur.toFixed(2)}s</span>
       <span class="seg-text">${escapeHtml(seg.rawText || '(라벨 없음)')}</span>
       <button class="seg-del" title="삭제">×</button>
     `;
@@ -1540,20 +1796,25 @@ function renderEditor() {
     chipsWrap.innerHTML = '<span style="color:var(--muted); font-size:11px;">항목 선택(↑/↓, G) 후 키보드 0 / 1 / 2 로 점수를 추가하세요.</span>';
   } else {
     seg.labels.forEach((lbl, i) => {
-      const key = 'GM_' + lbl.num;
+      const dom = lbl.domain || 'GM';
+      const key = `${dom}_${lbl.num}`;
       const info = state.config.action_group?.actions?.[key];
       const chip = document.createElement('span');
       chip.className = `chip s${lbl.score}`;
-      chip.title = info ? `${info.name} — ${info.desc}` : key;
-      chip.innerHTML = `GM,${lbl.num},${lbl.score} <span class="x">×</span>`;
+      chip.title = info ? `${key} · ${info.name} — ${info.desc}` : key;
+      chip.innerHTML = `${dom},${lbl.num},${lbl.score} <span class="x">×</span>`;
       chip.addEventListener('click', (e) => {
         if (e.target.classList.contains('x')) {
           seg.labels.splice(i, 1);
           syncSegTextFromLabels(seg);
         } else if (info) {
-          $('actionSelect').value = key;
           $('customNumInput').value = '';
-          renderRubric();
+          if (state.currentDomain !== 'ALL' && state.currentDomain !== dom) {
+            setDomain(dom, key);
+          } else {
+            $('actionSelect').value = key;
+            renderRubric();
+          }
         }
       });
       chipsWrap.appendChild(chip);
@@ -1564,17 +1825,21 @@ function renderEditor() {
 function renderRubric() {
   const box = $('rubricBox');
   const raw = $('customNumInput').value.trim();
-  const numOnly = /^\d+$/.test(raw) ? raw : '';
-  const key = numOnly ? ('GM_' + numOnly) : $('actionSelect').value;
+  const typedKey = parseItemKeyInput(raw);
+  const key = typedKey || $('actionSelect').value;
   const ko = state.config.motion_ko?.[key];
   const act = state.config.action_group?.actions?.[key];
 
   if (!ko) {
-    const srcName = state.config.markdown_file || 'bayley_4_gross_motor_subtest_ko.md';
-    box.innerHTML = `<div style="color:var(--muted);">${escapeHtml(key)} 채점 기준 정보가 config/${escapeHtml(srcName)}에 없습니다.</div>`;
+    const srcName = act?.sourceFile || state.config.markdown_file || state.config.source_file || 'bayley_4th.json';
+    box.innerHTML = `<div style="color:var(--muted);">${escapeHtml(key || '(항목 없음)')} 채점 기준 정보가 bayley_ref/${escapeHtml(srcName)}에 없습니다.</div>`;
     return;
   }
-  const title = act ? `<div style="font-weight:600; color:#cbd5e1; margin-bottom:1px;">${escapeHtml(key)} · ${escapeHtml(act.desc)}</div>` : '';
+  const dom = act?.domain || parseItemKey(key)?.domain || 'GM';
+  const domLabel = DOMAIN_META[dom]?.label || dom;
+  const title = act
+    ? `<div style="font-weight:600; color:#cbd5e1; margin-bottom:1px;"><span class="dom-badge ${escapeHtml(dom)}">${escapeHtml(domLabel)}</span>${escapeHtml(key)} · ${escapeHtml(act.desc)}</div>`
+    : '';
   const metaParts = [];
   if (act?.position) metaParts.push(`자세: ${act.position}`);
   if (act?.materials && act.materials !== '없음') metaParts.push(`준비물: ${act.materials}`);
@@ -1639,7 +1904,9 @@ function renderTimeline() {
   for (const seg of state.segments) {
     const lane = laneMap.get(seg.id) || 0;
     const el = document.createElement('div');
-    el.className = 'timeline-seg' + (seg.id === state.selectedId ? ' selected' : '');
+    const firstDom = seg.labels?.[0]?.domain;
+    const domCls = firstDom === 'FM' ? ' dom-fm' : (firstDom === 'CG' ? ' dom-cg' : '');
+    el.className = 'timeline-seg' + domCls + (seg.id === state.selectedId ? ' selected' : '');
     if (state.drag && state.drag.segId === seg.id) el.classList.add('dragging');
     const left = Math.max(0, Math.min(100, (seg.start / dur) * 100));
     const width = Math.max(0.6, Math.min(100 - left, ((seg.end - seg.start) / dur) * 100));
@@ -1836,8 +2103,10 @@ function updateSubtitleOverlay() {
   const descs = [];
   for (const s of active) {
     for (const l of s.labels) {
-      const a = state.config.action_group?.actions?.['GM_' + l.num];
-      if (a) descs.push(`GM_${l.num}(${l.score}점): ${a.desc}`);
+      const dom = l.domain || 'GM';
+      const key = `${dom}_${l.num}`;
+      const a = state.config.action_group?.actions?.[key];
+      if (a) descs.push(`${key}(${l.score}점): ${a.desc}`);
     }
   }
   $('subDesc').textContent = descs.join('  |  ');
@@ -1891,23 +2160,24 @@ function syncSegTextFromLabels(seg) {
   renderAll();
 }
 
-function addLabelScore(score, explicitNum = null) {
+function addLabelScore(score, explicitKey = null) {
   let seg = getSelected();
   if (!seg) {
     const cur = video.currentTime || 0;
     seg = addNewSegment(cur, cur + 3);
   }
   const raw = $('customNumInput').value.trim();
-  const custom = /^\d+$/.test(raw) ? raw : '';
-  const num = explicitNum || custom || $('actionSelect').value.replace(/\D/g, '');
-  if (!num) return;
+  const resolvedKey = explicitKey || parseItemKeyInput(raw) || $('actionSelect').value;
+  const parsed = parseItemKey(resolvedKey);
+  if (!parsed) return;
 
-  const existing = seg.labels.find(l => l.num === num);
+  const { domain, num } = parsed;
+  const existing = seg.labels.find(l => (l.domain || 'GM') === domain && l.num === num);
   if (existing) existing.score = String(score);
-  else seg.labels.push({ num, score: String(score) });
+  else seg.labels.push({ domain, num, score: String(score) });
   $('customNumInput').value = '';
   syncSegTextFromLabels(seg);
-  showToast(`GM_${num} → ${score}점`);
+  showToast(`${domain}_${num} → ${score}점`);
 }
 
 function removeLastLabel() {
@@ -1915,7 +2185,7 @@ function removeLastLabel() {
   if (!seg || !seg.labels.length) return;
   const removed = seg.labels.pop();
   syncSegTextFromLabels(seg);
-  showToast(`라벨 제거: GM_${removed.num}(${removed.score}점)`);
+  showToast(`라벨 제거: ${removed.domain || 'GM'}_${removed.num}(${removed.score}점)`);
 }
 
 function stepAction(dir) {
@@ -1942,11 +2212,22 @@ function findMatchingActionIndices(query) {
   const sel = $('actionSelect');
   const q = String(query || '').trim().toLowerCase();
   if (!sel || !q) return [];
-  const exactNum = q.match(/^(\d+)$/);
-  if (exactNum) {
-    const targetVal = 'GM_' + exactNum[1];
+  const exactPrefixed = q.match(/^(gm|fm|cg)\s*[_\-\s,]?\s*(\d+)$/i);
+  if (exactPrefixed) {
+    const targetVal = `${exactPrefixed[1].toUpperCase()}_${exactPrefixed[2]}`;
     const exactIdx = Array.from(sel.options).findIndex(o => o.value === targetVal);
     if (exactIdx >= 0) return [exactIdx];
+  }
+  const exactNum = q.match(/^(\d+)$/);
+  if (exactNum) {
+    const targetVal = `${getActiveItemDomain()}_${exactNum[1]}`;
+    const exactIdx = Array.from(sel.options).findIndex(o => o.value === targetVal);
+    if (exactIdx >= 0) return [exactIdx];
+    const anyDomMatches = [];
+    for (let i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value.endsWith('_' + exactNum[1])) anyDomMatches.push(i);
+    }
+    if (anyDomMatches.length) return anyDomMatches;
   }
   const matches = [];
   for (let i = 0; i < sel.options.length; i++) {
@@ -2098,7 +2379,8 @@ async function saveAss() {
 }
 
 function downloadAss() {
-  const name = ($('assNameInput').value.trim() || 'output.ass').replace(/\.ass$/i, '') + '.ass';
+  const rawName = ($('assNameInput').value.trim() || 'output.ass').replace(/\.ass$/i, '') + '.ass';
+  const name = rawName.replace(/[\\/]+/g, '_');
   const blob = new Blob([buildAssContent()], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2170,6 +2452,14 @@ $('delSegBtn').addEventListener('click', () => {
   if (state.selectedId) deleteSegment(state.selectedId);
 });
 
+document.querySelectorAll('#domainTabs .domain-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $('customNumInput').value = '';
+    setDomain(btn.dataset.domain);
+    btn.blur();
+  });
+});
+
 $('actionSelect').addEventListener('change', () => {
   $('customNumInput').value = '';
   renderRubric();
@@ -2177,6 +2467,13 @@ $('actionSelect').addEventListener('change', () => {
 });
 $('customNumInput').addEventListener('input', () => {
   const val = $('customNumInput').value.trim();
+  const domPrefix = val.match(/^(GM|FM|CG)(?:[\s_\-,]|(?=\d))/i);
+  if (domPrefix) {
+    const targetDom = domPrefix[1].toUpperCase();
+    if (state.currentDomain !== 'ALL' && state.currentDomain !== targetDom) {
+      setDomain(targetDom);
+    }
+  }
   const matches = findMatchingActionIndices(val);
   if (matches.length) {
     $('actionSelect').selectedIndex = matches[0];
@@ -2208,16 +2505,21 @@ $('customNumInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
     const raw = $('customNumInput').value.trim();
-    // Shortcut: "30 2" or "30,2" or "30/2" => select GM_30 and immediately apply score 2
-    const combo = raw.match(/^(\d+)\s*[,/\s]\s*([012])$/);
+    // Shortcut: "30 2", "30,2", "FM12 2", "FM_12 2", "CG 5 1", "FM,12,2" => select item and immediately apply score
+    const combo = raw.match(/^(?:(GM|FM|CG)\s*[_\-\s,]?\s*)?(\d+)\s*[,/\s]\s*([012])$/i);
     if (combo) {
-      const targetKey = 'GM_' + combo[1];
-      const optIdx = Array.from($('actionSelect').options).findIndex(o => o.value === targetKey);
-      if (optIdx >= 0) $('actionSelect').selectedIndex = optIdx;
+      const dom = combo[1] ? combo[1].toUpperCase() : getActiveItemDomain();
+      const targetKey = `${dom}_${combo[2]}`;
+      if (state.currentDomain !== 'ALL' && state.currentDomain !== dom) {
+        setDomain(dom, targetKey);
+      } else {
+        const optIdx = Array.from($('actionSelect').options).findIndex(o => o.value === targetKey);
+        if (optIdx >= 0) $('actionSelect').selectedIndex = optIdx;
+      }
       $('customNumInput').value = '';
       $('customNumInput').blur();
       renderRubric();
-      addLabelScore(parseInt(combo[2], 10), combo[1]);
+      addLabelScore(parseInt(combo[3], 10), targetKey);
       return;
     }
     const matches = findMatchingActionIndices(raw);
@@ -2285,7 +2587,21 @@ $('shutdownBtn').addEventListener('click', async () => {
   showToast('로컬 서버가 종료되었습니다. 창을 닫으셔도 됩니다.');
 });
 
-video.addEventListener('loadedmetadata', () => { setVideoOverlay(false); renderTimeline(); updatePlayhead(); });
+video.addEventListener('loadedmetadata', () => {
+  const v = state.currentVideo;
+  // Detect audio-only black screen (browser parsed container/audio but cannot decode video codec)
+  if (v && (video.videoWidth === 0 || video.videoHeight === 0)) {
+    if (state.ffmpegAvailable && !state.transcodeTried.has(v.name)) {
+      state.transcodeTried.add(v.name);
+      showToast(`화면 디코딩 불가(${v.codec || 'unknown'}) → 호환 변환 시작`);
+      ensureAndLoadVideo(v, true);
+      return;
+    }
+  }
+  setVideoOverlay(false);
+  renderTimeline();
+  updatePlayhead();
+});
 video.addEventListener('error', () => {
   const v = state.currentVideo;
   if (!v || !video.src) return;
@@ -2364,6 +2680,12 @@ document.addEventListener('keydown', (e) => {
   }
   else if (code === 'PageUp') { e.preventDefault(); stepSegment(-1); }
   else if (code === 'PageDown') { e.preventDefault(); stepSegment(1); }
+
+  // Domain Switching (Q: GM, W: FM, E: CG, A: ALL)
+  else if (code === 'KeyQ') { e.preventDefault(); $('customNumInput').value = ''; setDomain('GM'); showToast('영역 전환: 대동작 (GM)'); }
+  else if (code === 'KeyW') { e.preventDefault(); $('customNumInput').value = ''; setDomain('FM'); showToast('영역 전환: 소동작 (FM)'); }
+  else if (code === 'KeyE') { e.preventDefault(); $('customNumInput').value = ''; setDomain('CG'); showToast('영역 전환: 인지 (CG)'); }
+  else if (code === 'KeyA') { e.preventDefault(); $('customNumInput').value = ''; setDomain('ALL'); showToast('영역 전환: 전체 (GM·FM·CG)'); }
 
   // Quick Item Jump / Search (G or /)
   else if (code === 'KeyG' || code === 'Slash') {

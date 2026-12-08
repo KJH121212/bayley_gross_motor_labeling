@@ -1,0 +1,115 @@
+{
+  "version": "2.0",
+  "description": "Bayley-4 Gross Motor 전체 58개 문항 한글/영문 카탈로그 및 좌/우 분리 평가(-L/-R) 설정 (bayley_4_gross_motor_subtest.md 원본 비수정)",
+  "default_max_score": 2,
+  "bilateral_items": {
+    "GM_3": {
+      "base_name": "Turns Head to Each Side",
+      "ko": "양쪽으로 고개 돌리기",
+      "split_ids": ["GM_3-L", "GM_3-R"],
+      "max_score_per_side": 1,
+      "combine_rule": "sum_of_max_per_side",
+      "side_definition": {
+        "L": "아동 기준 왼쪽 방향으로 고개 돌리기",
+        "R": "아동 기준 오른쪽 방향으로 고개 돌리기"
+      },
+      "pass_criteria_per_side": "코가 지지면에서 떨어질 만큼 고개를 들어 해당 방향으로 돌리면 1점, 미충족 시 0점"
+    },
+    "GM_43": {
+      "base_name": "Balances on Each Foot With Support",
+      "ko": "지지받으며 양쪽 발로 각각 한 발 서기: 2초",
+      "split_ids": ["GM_43-L", "GM_43-R"],
+      "max_score_per_side": 1,
+      "combine_rule": "sum_of_max_per_side",
+      "side_definition": {
+        "L": "아동 기준 왼발로 지탱하여 서기 (오른발 들기)",
+        "R": "아동 기준 오른발로 지탱하여 서기 (왼발 들기)"
+      },
+      "pass_criteria_per_side": "검사자의 한 손 지지만으로 해당 발로 2초 이상 균형 유지 시 1점, 2초 미만 또는 추가 지지 필요 시 0점"
+    },
+    "GM_49": {
+      "base_name": "Balances on Each Foot Without Support Series: 2 Seconds",
+      "ko": "지지 없이 양쪽 발로 각각 한 발 서기: 2초",
+      "split_ids": ["GM_49-L", "GM_49-R"],
+      "max_score_per_side": 1,
+      "combine_rule": "sum_of_max_per_side",
+      "side_definition": {
+        "L": "아동 기준 왼발로 지탱하여 서기 (오른발 들기)",
+        "R": "아동 기준 오른발로 지탱하여 서기 (왼발 들기)"
+      },
+      "pass_criteria_per_side": "지지 없이 해당 발로 2초 이상 균형 유지 시 1점, 2초 미만 또는 지지 필요 시 0점"
+    },
+    "GM_56": {
+      "base_name": "Balances on Each Foot Without Support Series: 6 Seconds",
+      "ko": "지지 없이 양쪽 발로 각각 한 발 서기: 6초",
+      "split_ids": ["GM_56-L", "GM_56-R"],
+      "max_score_per_side": 1,
+      "combine_rule": "sum_of_max_per_side",
+      "side_definition": {
+        "L": "아동 기준 왼발로 지탱하여 서기 (오른발 들기)",
+        "R": "아동 기준 오른발로 지탱하여 서기 (왼발 들기)"
+      },
+      "pass_criteria_per_side": "지지 없이 해당 발로 6초 이상 균형 유지 시 1점, 6초 미만 또는 지지 필요 시 0점"
+    }
+  },
+  "items": {
+    "GM_1":  {"en": "Thrusts Arms and Legs", "ko": "팔다리 뻗기(움직이기)", "max_score": 2},
+    "GM_2":  {"en": "Controls Head Upright Series: 3 Seconds", "ko": "머리 똑바로 가누기: 3초", "max_score": 2},
+    "GM_3":  {"en": "Turns Head to Each Side", "ko": "양쪽으로 고개 돌리기", "max_score": 2, "bilateral": true},
+    "GM_4":  {"en": "Controls Head: Supine Suspension", "ko": "머리 가누기: 바로 누워 들어 올렸을 때", "max_score": 2},
+    "GM_5":  {"en": "Controls Head: Prone Suspension", "ko": "머리 가누기: 엎드려 들어 올렸을 때", "max_score": 2},
+    "GM_6":  {"en": "Controls Head Upright Series: 15 Seconds", "ko": "머리 똑바로 가누기: 15초", "max_score": 2},
+    "GM_7":  {"en": "Controls Head Prone Series: 45°", "ko": "엎드린 자세에서 머리 들기: 45도", "max_score": 2},
+    "GM_8":  {"en": "Rights Head", "ko": "머리 바로 세우기(정위 반응)", "max_score": 2},
+    "GM_9":  {"en": "Downward Parachute", "ko": "하방 낙하산 반응", "max_score": 2},
+    "GM_10": {"en": "Rolls: Stomach to Back", "ko": "엎드린 자세에서 바로 누운 자세로 뒤집기", "max_score": 2},
+    "GM_11": {"en": "Elevates Chest While Prone", "ko": "엎드린 자세에서 가슴 들어 올리기", "max_score": 2},
+    "GM_12": {"en": "ATNR", "ko": "비대칭 긴장성 목 반사(ATNR)", "max_score": 2},
+    "GM_13": {"en": "Supported Sitting Series: 10 Seconds", "ko": "지지받으며 앉기: 10초", "max_score": 2},
+    "GM_14": {"en": "Forward Parachute", "ko": "전방 낙하산 반응", "max_score": 2},
+    "GM_15": {"en": "Controls Head Prone Series: 90°", "ko": "엎드린 자세에서 머리 들기: 90도", "max_score": 2},
+    "GM_16": {"en": "Supported Sitting Series: 30 Seconds", "ko": "지지받으며 앉기: 30초", "max_score": 2},
+    "GM_17": {"en": "Rolls: Back to Side", "ko": "바로 누운 자세에서 옆으로 뒤집기", "max_score": 2},
+    "GM_18": {"en": "Unsupported Sitting Series: 10 Seconds", "ko": "지지 없이 앉기: 10초", "max_score": 2},
+    "GM_19": {"en": "Foot Grasp (Plantar)", "ko": "족저 파악 반사(발바닥 쥐기)", "max_score": 2},
+    "GM_20": {"en": "Stands: Back Straight", "ko": "등 펴고 서기", "max_score": 2},
+    "GM_21": {"en": "Pulls Up to Sit", "ko": "손 잡고 당겨 앉기", "max_score": 2},
+    "GM_22": {"en": "Grasps Feet", "ko": "발 잡기", "max_score": 2},
+    "GM_23": {"en": "Rolls: Back to Stomach", "ko": "바로 누운 자세에서 엎드린 자세로 뒤집기", "max_score": 2},
+    "GM_24": {"en": "Unsupported Sitting Series: 30 Seconds", "ko": "지지 없이 앉기: 30초", "max_score": 2},
+    "GM_25": {"en": "Early Stepping Movements", "ko": "초기 발 내딛기", "max_score": 2},
+    "GM_26": {"en": "Crawls Series: On Stomach", "ko": "배로 앞으로 기기", "max_score": 2},
+    "GM_27": {"en": "Transitions From Sitting to Hands and Knees", "ko": "앉은 자세에서 네발기기 자세로 전환하기", "max_score": 2},
+    "GM_28": {"en": "Supports Weight", "ko": "서서 자기 체중 지탱하기", "max_score": 2},
+    "GM_29": {"en": "Crawls Series: Crawl Movement", "ko": "손과 무릎 또는 발로 앞으로 기기", "max_score": 2},
+    "GM_30": {"en": "Raises Self to Standing", "ko": "지지물을 잡고 일어서기", "max_score": 2},
+    "GM_31": {"en": "Walks Series: With Support", "ko": "지지받으며 걷기", "max_score": 2},
+    "GM_32": {"en": "Walks Sideways With Support (Cruises)", "ko": "지지물을 잡고 옆으로 걷기", "max_score": 2},
+    "GM_33": {"en": "Sits Down With Control", "ko": "조절하며 앉기", "max_score": 2},
+    "GM_34": {"en": "Stands Alone", "ko": "혼자 서 있기", "max_score": 2},
+    "GM_35": {"en": "Stands Up Alone", "ko": "누운 자세에서 지지 없이 일어서기", "max_score": 2},
+    "GM_36": {"en": "Walks Series: Without Support", "ko": "지지 없이 걷기", "max_score": 2},
+    "GM_37": {"en": "Throws Ball Forward", "ko": "공을 앞으로 던지기", "max_score": 2},
+    "GM_38": {"en": "Unsupported Squat", "ko": "지지 없이 쪼그려 앉았다 일어서기", "max_score": 2},
+    "GM_39": {"en": "Walks Up Stairs Series: Both Feet on Each Step Without Support", "ko": "지지 없이 한 계단에 두 발 모아 계단 올라가기", "max_score": 2},
+    "GM_40": {"en": "Walks Backward", "ko": "뒤로 걷기", "max_score": 2},
+    "GM_41": {"en": "Walks Down Stairs Series: Both Feet on Each Step Without Support", "ko": "지지 없이 한 계단에 두 발 모아 계단 내려가기", "max_score": 2},
+    "GM_42": {"en": "Coordinated Run", "ko": "조화롭게 달리기", "max_score": 2},
+    "GM_43": {"en": "Balances on Each Foot With Support", "ko": "지지받으며 양쪽 발로 각각 한 발 서기: 2초", "max_score": 2, "bilateral": true},
+    "GM_44": {"en": "Jumps: Bottom Step", "ko": "가장 아래 계단에서 뛰어내리기", "max_score": 2},
+    "GM_45": {"en": "Kicks Ball", "ko": "공 차기", "max_score": 2},
+    "GM_46": {"en": "Walks on Path: Forward", "ko": "정해진 경로를 따라 앞으로 걷기", "max_score": 2},
+    "GM_47": {"en": "Jumps Forward Series: 6 Inches", "ko": "앞으로 뛰기: 6인치(15.24cm)", "max_score": 2},
+    "GM_48": {"en": "Jumps: Both Feet", "ko": "양발을 공중에 띄워 뛰기", "max_score": 2},
+    "GM_49": {"en": "Balances on Each Foot Without Support Series: 2 Seconds", "ko": "지지 없이 양쪽 발로 각각 한 발 서기: 2초", "max_score": 2, "bilateral": true},
+    "GM_50": {"en": "Walks on Tiptoes", "ko": "발끝으로 걷기", "max_score": 2},
+    "GM_51": {"en": "Walks on Path: Backward", "ko": "정해진 경로를 따라 뒤로 걷기", "max_score": 2},
+    "GM_52": {"en": "Walks Up Stairs Series: Alternating Feet Without Support", "ko": "지지 없이 발을 번갈아 계단 올라가기", "max_score": 2},
+    "GM_53": {"en": "Stops From a Full Run", "ko": "전력 질주 후 멈추기", "max_score": 2},
+    "GM_54": {"en": "Walks Down Stairs Series: Alternating Feet Without Support", "ko": "지지 없이 발을 번갈아 계단 내려가기", "max_score": 2},
+    "GM_55": {"en": "Hops 5 Ft", "ko": "한 발로 5피트(152.4cm) 뛰기", "max_score": 2},
+    "GM_56": {"en": "Balances on Each Foot Without Support Series: 6 Seconds", "ko": "지지 없이 양쪽 발로 각각 한 발 서기: 6초", "max_score": 2, "bilateral": true},
+    "GM_57": {"en": "Walks Heel to Toe", "ko": "발꿈치와 발끝을 붙여 걷기", "max_score": 2},
+    "GM_58": {"en": "Jumps Forward Series: 24 Inches", "ko": "앞으로 뛰기: 24인치(60.96cm)", "max_score": 2}
+  }
+}

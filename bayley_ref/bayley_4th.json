@@ -1,0 +1,936 @@
+{
+  "version": "bayley-4-gross-motor-ko",
+  "source": "data/prompts/bayley_4_gross_motor_subtest.md",
+  "usage": "HTML 리포트·분석 로그·사람 검토용 참조 데이터 (LLM 모델 입력에는 사용하지 않음)",
+  "total_items": 58,
+  "items": {
+    "GM_1": {
+      "item_number": 1,
+      "title_en": "Thrusts Arms and Legs",
+      "title_ko": "팔다리 뻗기(움직이기)",
+      "materials_ko": "없음",
+      "position_ko": "평평하게 바로 누운 자세(앙와위)",
+      "related_items": ["GM_1", "GM_12", "GM_22"],
+      "instructions_ko": "아동의 팔과 다리 움직임을 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "팔과 다리를 부드럽고 협응된 방식으로 1회 이상 뻗는다.",
+        "1": "팔과 다리를 뻗지만 움직임이 부드럽고 협응되지 않는다.",
+        "0": "움직임이 비대칭적이거나 한쪽만 뻗고, 양쪽 팔과 다리를 모두 움직이지 않는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_2": {
+      "item_number": 2,
+      "title_en": "Controls Head Upright Series: 3 Seconds",
+      "title_ko": "머리 똑바로 가누기: 3초",
+      "materials_ko": "타이머",
+      "position_ko": "보호자 어깨에 기대어 세워 안은 자세",
+      "related_items": ["GM_2", "GM_4", "GM_5", "GM_6", "GM_7", "GM_15"],
+      "instructions_ko": "보호자가 아동의 머리를 어깨에 기대어 세워 안고 지지하다가, 아동이 머리를 들고 세울 수 있는 정도에 맞춰 손을 떼고 유지 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 머리를 똑바로 3초 이상 유지한다.",
+        "1": "지지 없이 간헐적으로 1~2초 동안 머리를 든다.",
+        "0": "머리를 들지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_3": {
+      "item_number": 3,
+      "title_en": "Turns Head to Each Side",
+      "title_ko": "양쪽으로 고개 돌리기",
+      "materials_ko": "흥미 유발 사물(딸랑이 등)",
+      "position_ko": "엎드린 자세(복와위)",
+      "related_items": ["GM_3", "GM_11"],
+      "instructions_ko": "아동이 코가 바닥에서 떨어질 만큼 고개를 들어 양쪽으로 돌릴 수 있는지 관찰한다. 자발적으로 보이지 않으면 양옆에서 사물로 주의를 끌어 확인한다.",
+      "scoring_criteria_ko": {
+        "2": "양쪽 방향 모두에서 고개를 한쪽에서 반대쪽으로 돌린다.",
+        "1": "한쪽 방향에서만 고개를 한쪽에서 반대쪽으로 돌린다.",
+        "0": "어느 쪽에서도 고개를 돌리지 못한다."
+      },
+      "bilateral": true,
+      "max_score": 2
+    },
+    "GM_4": {
+      "item_number": 4,
+      "title_en": "Controls Head: Supine Suspension",
+      "title_ko": "머리 가누기: 바로 누워 들어 올렸을 때",
+      "materials_ko": "없음",
+      "position_ko": "바로 누운 상태로 들어 올린 자세",
+      "related_items": ["GM_2", "GM_4", "GM_5", "GM_6", "GM_7", "GM_15"],
+      "instructions_ko": "아동을 바로 누운 상태로 들어 안은 뒤, 머리가 뒤로 처지지 않게 조절할 수 있는 정도에 맞춰 뒤통수의 손을 조심스럽게 뗀다.",
+      "scoring_criteria_ko": {
+        "2": "머리를 정중선에 유지하거나 약간 들어 올린다.",
+        "1": "뒤로 처지기 전에 잠시 머리를 정중선에 유지한다.",
+        "0": "잠시도 정중선에 유지하지 못하고 지속적인 지지가 필요하다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_5": {
+      "item_number": 5,
+      "title_en": "Controls Head: Prone Suspension",
+      "title_ko": "머리 가누기: 엎드려 들어 올렸을 때",
+      "materials_ko": "없음",
+      "position_ko": "엎드린 자세(복와위)",
+      "related_items": ["GM_2", "GM_4", "GM_5", "GM_6", "GM_7", "GM_15"],
+      "instructions_ko": "양손을 아동 아래에 넣고 엄지가 겨드랑이 뒤에 오도록 하여 엎드린 상태로 부드럽게 들어 올려 공중에 유지한다.",
+      "scoring_criteria_ko": {
+        "2": "머리를 정중선에 유지하거나 약간 들어 올린다.",
+        "1": "앞으로 처지기 전에 잠시 머리를 정중선에 유지한다.",
+        "0": "잠시도 정중선에 유지하지 못하거나 들어 올릴 때 머리가 처진다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_6": {
+      "item_number": 6,
+      "title_en": "Controls Head Upright Series: 15 Seconds",
+      "title_ko": "머리 똑바로 가누기: 15초",
+      "materials_ko": "타이머",
+      "position_ko": "보호자 어깨에 기대어 세워 안은 자세",
+      "related_items": ["GM_2", "GM_4", "GM_5", "GM_6", "GM_7", "GM_15"],
+      "instructions_ko": "보호자가 아동을 세워 안은 상태에서 아동의 능력에 맞춰 머리에서 손을 떼고 흔들림 없이 세워 유지하는 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 머리를 똑바로 안정되게 15초 이상 유지한다.",
+        "1": "지지 없이 머리를 똑바로 안정되게 10~14초 유지한다.",
+        "0": "지지 없이 머리를 똑바로 안정되게 0~9초 유지한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_7": {
+      "item_number": 7,
+      "title_en": "Controls Head Prone Series: 45°",
+      "title_ko": "엎드린 자세에서 머리 들기: 45도",
+      "materials_ko": "흥미 유발 사물",
+      "position_ko": "엎드린 자세(복와위)",
+      "related_items": ["GM_2", "GM_4", "GM_5", "GM_6", "GM_7", "GM_15"],
+      "instructions_ko": "엎드린 상태에서 머리를 들거나 팔로 가슴을 들어 올리는지 관찰한다. 보이지 않으면 앞쪽 12인치 높이에 사물을 제시하거나 말을 걸어 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "머리를 최소 45도 이상 들어 3초 이상 유지한다.",
+        "1": "머리를 최소 45도 이상 들지만 3초 미만 유지한다.",
+        "0": "머리를 45도 이상 들지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_8": {
+      "item_number": 8,
+      "title_en": "Rights Head",
+      "title_ko": "머리 바로 세우기(정위 반응)",
+      "materials_ko": "없음",
+      "position_ko": "세워 안은 자세",
+      "related_items": ["GM_8", "GM_9", "GM_14"],
+      "instructions_ko": "아동을 수직으로 들어 안고 앞·뒤·좌·우 4방향으로 각각 천천히 45도 기울였다가 수직으로 되돌리며 머리 균형을 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "일관되게 머리를 몸과 같은 평면에서 균형 있게 유지한다(수직 방향으로 약간 과보상 허용).",
+        "1": "잠시 균형을 잡지만 4방향 모두에서 일관되게 유지하지 못한다.",
+        "0": "수직 평면에서 기울일 때 머리 위치를 조절하지 못하고 불안정하다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_9": {
+      "item_number": 9,
+      "title_en": "Downward Parachute",
+      "title_ko": "하방 낙하산 반응",
+      "materials_ko": "없음",
+      "position_ko": "세워 안은 자세",
+      "related_items": ["GM_8", "GM_9", "GM_14"],
+      "instructions_ko": "아동이 바깥을 보도록 양 겨드랑이 아래를 잡고 수직으로 든 뒤, 발이 바닥에 닿기 전까지 빠르게 아래로 내렸을 때 보호 반응(다리 폄·발 외회전)을 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "다리를 펴고 다리와 발이 대칭적으로 바깥쪽으로 회전한다.",
+        "1": "다리를 부분적으로만 펴고 약간의 대칭적 외회전만 보인다.",
+        "0": "다리를 접고 있거나 비대칭 반응, 또는 다리가 교차(가위질)한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_10": {
+      "item_number": 10,
+      "title_en": "Rolls: Stomach to Back",
+      "title_ko": "엎드린 자세에서 바로 누운 자세로 뒤집기",
+      "materials_ko": "종, 딸랑이",
+      "position_ko": "엎드린 자세(복와위)",
+      "related_items": ["GM_10", "GM_17", "GM_23"],
+      "instructions_ko": "아동이 왼쪽이나 오른쪽으로 굴러 엎드린 자세에서 바로 누운 자세로 뒤집는지 관찰한다. 보이지 않으면 양옆에서 소리로 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "어느 쪽으로든 엎드린 자세에서 바로 누운 자세로 일관되게 뒤집는다.",
+        "1": "비일관적으로 뒤집거나 주로 옆으로만 구른다.",
+        "0": "엎드린 자세에서 바로 누운 자세로 뒤집지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_11": {
+      "item_number": 11,
+      "title_en": "Elevates Chest While Prone",
+      "title_ko": "엎드린 자세에서 가슴 들어 올리기",
+      "materials_ko": "흥미 유발 사물",
+      "position_ko": "엎드린 자세(복와위)",
+      "related_items": ["GM_3", "GM_11"],
+      "instructions_ko": "엉덩이·배·허벅지는 바닥에 둔 채 양팔로 밀어 머리와 가슴을 바닥에서 들어 올리는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "양손으로 바닥을 밀어 머리와 가슴을 들어 올린다.",
+        "1": "팔꿈치나 전완으로 밀어 머리와 가슴을 들어 올린다.",
+        "0": "머리와 가슴을 들어 올리지 못하거나 다리를 사용해 배를 들어 올린다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_12": {
+      "item_number": 12,
+      "title_en": "ATNR",
+      "title_ko": "비대칭 긴장성 목 반사(ATNR)",
+      "materials_ko": "없음",
+      "position_ko": "평평하게 바로 누운 자세(앙와위)",
+      "related_items": ["GM_1", "GM_12", "GM_22"],
+      "instructions_ko": "바로 누웠을 때 고개를 돌린 쪽 팔이 펴지고 반대쪽 팔이 45~90도 구부러지는 펜싱 자세(ATNR)가 나타나는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "자발적 비대칭 긴장성 목 반사 자세가 관찰되지 않는다.",
+        "1": "일시적으로 나타나며 대부분의 시간에는 관찰되지 않는다.",
+        "0": "바로 누워 있을 때 자주 비대칭 긴장성 목 반사 자세를 보인다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_13": {
+      "item_number": 13,
+      "title_en": "Supported Sitting Series: 10 Seconds",
+      "title_ko": "지지받으며 앉기: 10초",
+      "materials_ko": "타이머",
+      "position_ko": "앉은 자세",
+      "related_items": ["GM_13", "GM_16", "GM_18", "GM_24"],
+      "instructions_ko": "아동의 허리 아래 골반 부위를 양손으로 가볍게 지지한 채 앉히고, 능력에 따라 지지를 점차 느슨하게 하며 유지 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "가벼운 지지를 받으며 10초 이상 앉아 있는다.",
+        "1": "가벼운 지지를 받으며 5~9초 앉아 있는다.",
+        "0": "가벼운 지지를 받으며 0~4초만 앉아 있는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_14": {
+      "item_number": 14,
+      "title_en": "Forward Parachute",
+      "title_ko": "전방 낙하산 반응",
+      "materials_ko": "없음",
+      "position_ko": "세워 안은 자세",
+      "related_items": ["GM_8", "GM_9", "GM_14"],
+      "instructions_ko": "아동이 바깥을 보도록 양 겨드랑이 아래를 잡고 세워 안은 뒤, 손이 바닥에 닿기 전까지 앞으로 빠르게 기울였을 때 보호 반응을 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "양팔을 뻗고 손을 펴며 목을 뒤로 젖힌다.",
+        "1": "양팔을 부분적으로 뻗고 목을 약간 젖힌다(손은 펴지 않을 수 있음).",
+        "0": "팔을 뻗지 않거나 한쪽 팔만 뻗는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_15": {
+      "item_number": 15,
+      "title_en": "Controls Head Prone Series: 90°",
+      "title_ko": "엎드린 자세에서 머리 들기: 90도",
+      "materials_ko": "흥미 유발 사물",
+      "position_ko": "엎드린 자세(복와위)",
+      "related_items": ["GM_2", "GM_4", "GM_5", "GM_6", "GM_7", "GM_15"],
+      "instructions_ko": "엎드린 상태에서 머리를 90도 이상 들어 올리는지 관찰한다. 필요 시 앞쪽 12인치 높이에 사물을 제시해 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "배·엉덩이·허벅지를 바닥에 둔 채 머리를 최소 90도 이상 들어 5초 이상 유지한다.",
+        "1": "머리를 최소 90도 이상 들지만 5초 미만 유지한다(배·엉덩이·허벅지가 잠시 들릴 수 있음).",
+        "0": "머리를 90도 이상 들지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_16": {
+      "item_number": 16,
+      "title_en": "Supported Sitting Series: 30 Seconds",
+      "title_ko": "지지받으며 앉기: 30초",
+      "materials_ko": "타이머",
+      "position_ko": "앉은 자세",
+      "related_items": ["GM_13", "GM_16", "GM_18", "GM_24"],
+      "instructions_ko": "골반 부위를 가볍게 지지한 채 앉히고 유지 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "가벼운 지지를 받으며 30초 이상 앉아 있는다.",
+        "1": "가벼운 지지를 받으며 15~29초 앉아 있는다.",
+        "0": "가벼운 지지를 받으며 0~14초만 앉아 있는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_17": {
+      "item_number": 17,
+      "title_en": "Rolls: Back to Side",
+      "title_ko": "바로 누운 자세에서 옆으로 뒤집기",
+      "materials_ko": "종, 딸랑이",
+      "position_ko": "평평하게 바로 누운 자세(앙와위)",
+      "related_items": ["GM_10", "GM_17", "GM_23"],
+      "instructions_ko": "바로 누운 자세에서 옆으로 구르는지 관찰한다. 보이지 않으면 옆에서 종이나 딸랑이를 흔들어 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "바로 누운 자세에서 옆으로 일관되게 구른다.",
+        "1": "바로 누운 자세에서 옆으로 비일관적으로 구른다.",
+        "0": "바로 누운 자세에서 옆으로 구르지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_18": {
+      "item_number": 18,
+      "title_en": "Unsupported Sitting Series: 10 Seconds",
+      "title_ko": "지지 없이 앉기: 10초",
+      "materials_ko": "타이머",
+      "position_ko": "앉은 자세",
+      "related_items": ["GM_13", "GM_16", "GM_18", "GM_24"],
+      "instructions_ko": "앉은 상태에서 점차 손을 떼어 지지 없이 혼자 앉아 유지하는 시간을 측정한다(1~2회 흔들려도 스스로 바로잡으면 인정).",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 10초 이상 앉아 있는다.",
+        "1": "지지 없이 5~9초 앉아 있는다.",
+        "0": "지지 없이 0~4초만 앉거나 팔로 바닥을 짚어 몸을 지탱한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_19": {
+      "item_number": 19,
+      "title_en": "Foot Grasp (Plantar)",
+      "title_ko": "족저 파악 반사(발바닥 쥐기)",
+      "materials_ko": "없음",
+      "position_ko": "바로 누운 자세(앙와위)",
+      "related_items": [],
+      "instructions_ko": "양 엄지로 아동의 양 발바닥 앞쪽(발볼)을 동시에 눌러 발가락이 엄지를 감싸 쥐는 반사가 몇 초 이상 지속되는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "엄지 주위로 발가락 굴곡이 나타나지 않는다.",
+        "1": "약간의 발가락 굴곡이 있으나 강하지 않거나 몇 초간 유지되지 않는다.",
+        "0": "강하고 지속적인 발가락 굴곡이 나타난다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_20": {
+      "item_number": 20,
+      "title_en": "Stands: Back Straight",
+      "title_ko": "등 펴고 서기",
+      "materials_ko": "없음",
+      "position_ko": "선 자세",
+      "related_items": ["GM_20", "GM_25", "GM_28", "GM_34"],
+      "instructions_ko": "서 있을 때(또는 보호자가 마주 보고 손을 잡아 세웠을 때) 몸통과 머리가 바닥과 수직인지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "몸통과 머리가 바닥과 수직을 이룬다.",
+        "1": "앞으로 기울거나 엉덩이가 굽어 있고 다리가 약간 구부러져 있다.",
+        "0": "체중을 지탱하지 못하거나 다리를 과신전한 채 상체를 45도 이상 앞으로 숙인다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_21": {
+      "item_number": 21,
+      "title_en": "Pulls Up to Sit",
+      "title_ko": "손 잡고 당겨 앉기",
+      "materials_ko": "없음",
+      "position_ko": "평평하게 바로 누운 자세(앙와위)",
+      "related_items": [],
+      "instructions_ko": "아동의 양손을 잡고 아동이 스스로 당겨 앉도록 천천히 손을 올려주며(검사자가 끌어당기지 않음) 머리와 상체 조절을 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "능동적으로 당기며 머리를 앞으로 숙여(턱을 가슴 쪽으로) 앉는다.",
+        "1": "능동적으로 당기며 머리가 몸통과 일직선을 이룬다.",
+        "0": "능동적으로 당기지 못하고 머리가 뒤로 처지거나, 등을 뻣뻣하게 펴서 바로 서려 한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_22": {
+      "item_number": 22,
+      "title_en": "Grasps Feet",
+      "title_ko": "발 잡기",
+      "materials_ko": "없음",
+      "position_ko": "평평하게 바로 누운 자세(앙와위)",
+      "related_items": ["GM_1", "GM_12", "GM_22"],
+      "instructions_ko": "바로 누운 상태에서 한 손 또는 양손으로 발을 잡거나 입으로 가져가는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "한쪽 또는 양쪽 발을 손으로 자주 가져와 잡거나 입에 넣는다.",
+        "1": "한쪽 또는 양쪽 발을 가끔 손으로 가져와 잡거나 입에 넣는다.",
+        "0": "발을 손으로 가져오지 않는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_23": {
+      "item_number": 23,
+      "title_en": "Rolls: Back to Stomach",
+      "title_ko": "바로 누운 자세에서 엎드린 자세로 뒤집기",
+      "materials_ko": "종, 딸랑이",
+      "position_ko": "평평하게 바로 누운 자세(앙와위)",
+      "related_items": ["GM_10", "GM_17", "GM_23"],
+      "instructions_ko": "바로 누운 자세에서 왼쪽이나 오른쪽으로 굴러 엎드린 자세로 뒤집는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "어느 쪽으로든 바로 누운 자세에서 엎드린 자세로 일관되게 뒤집는다.",
+        "1": "비일관적으로 뒤집거나 주로 옆으로만 구른다.",
+        "0": "바로 누운 자세에서 엎드린 자세로 뒤집지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_24": {
+      "item_number": 24,
+      "title_en": "Unsupported Sitting Series: 30 Seconds",
+      "title_ko": "지지 없이 앉기: 30초",
+      "materials_ko": "타이머",
+      "position_ko": "앉은 자세",
+      "related_items": ["GM_13", "GM_16", "GM_18", "GM_24"],
+      "instructions_ko": "지지 없이 혼자 등을 펴고 앉아 있는 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "등을 바닥과 수직으로 곧게 편 채 지지 없이 30초 이상 앉아 있는다.",
+        "1": "등을 펴거나 약간 앞으로 숙인 채 지지 없이 11~29초 앉아 있는다.",
+        "0": "지지 없이 0~10초만 앉아 있는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_25": {
+      "item_number": 25,
+      "title_en": "Early Stepping Movements",
+      "title_ko": "초기 발 내딛기",
+      "materials_ko": "없음",
+      "position_ko": "선 자세",
+      "related_items": ["GM_20", "GM_25", "GM_28", "GM_34"],
+      "instructions_ko": "보호자가 아동의 겨드랑이 아래를 지지해 바닥에 세우고 앞으로 약간 기울여 발 내딛기 움직임을 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "앞으로 나아가는 발 내딛기 움직임을 4회 이상 한다.",
+        "1": "앞으로 나아가는 발 내딛기 움직임을 2~3회 한다.",
+        "0": "2회 미만으로 내딛거나 다리를 뻣뻣하게 유지한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_26": {
+      "item_number": 26,
+      "title_en": "Crawls Series: On Stomach",
+      "title_ko": "배로 앞으로 기기",
+      "materials_ko": "흥미 유발 사물",
+      "position_ko": "엎드린 자세(복와위)",
+      "related_items": ["GM_26", "GM_29"],
+      "instructions_ko": "아동 앞 약 12인치 이상 거리에 사물을 두고 잡으러 이동하도록 유도한다(네발기기가 가능하면 2점).",
+      "scoring_criteria_ko": {
+        "2": "양팔을 사용해 배로 바닥을 밀며 3피트 이상 앞으로 기어간다(또는 네발기기 가능).",
+        "1": "엉덩이로 끌며 이동하거나, 손과 무릎으로 올라와 흔들거리거나 뒤로 이동한다.",
+        "0": "앞·뒤로 이동하지 못하고 손과 무릎으로 올라와 흔들거리지도 않는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_27": {
+      "item_number": 27,
+      "title_en": "Transitions From Sitting to Hands and Knees",
+      "title_ko": "앉은 자세에서 네발기기 자세로 전환하기",
+      "materials_ko": "흥미 유발 사물",
+      "position_ko": "바닥에 앉은 자세",
+      "related_items": ["GM_27", "GM_30", "GM_33"],
+      "instructions_ko": "앉은 자세에서 손과 무릎을 짚는 네발기기 자세로 전환하는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "좋은 균형을 유지하며 앉은 자세에서 네발기기 자세로 전환한다.",
+        "1": "앉은 자세에서 네발기기 자세로 전환하지만 균형이 안정적이지 않다.",
+        "0": "자세 전환 시 균형을 잃거나 네발기기 자세로 전환하지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_28": {
+      "item_number": 28,
+      "title_en": "Supports Weight",
+      "title_ko": "서서 자기 체중 지탱하기",
+      "materials_ko": "타이머",
+      "position_ko": "선 자세",
+      "related_items": ["GM_20", "GM_25", "GM_28", "GM_34"],
+      "instructions_ko": "아동의 손을 어깨 높이로 잡고 세운 뒤, 손을 지지가 아닌 균형 보조로만 사용하며 스스로 체중을 지탱하는 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "검사자의 손을 균형용으로만 잡고 4초 이상 스스로 체중을 지탱한다.",
+        "1": "검사자의 손을 균형용으로만 잡고 2~3초 스스로 체중을 지탱한다.",
+        "0": "0~1초만 지탱하거나 서 있기 위해 체중 지지가 필요하다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_29": {
+      "item_number": 29,
+      "title_en": "Crawls Series: Crawl Movement",
+      "title_ko": "손과 무릎 또는 발로 앞으로 기기",
+      "materials_ko": "흥미 유발 사물",
+      "position_ko": "엎드린 자세(복와위)",
+      "related_items": ["GM_26", "GM_29"],
+      "instructions_ko": "아동 앞에 사물을 두고 손과 무릎(또는 발)으로 앞으로 기어가는 거리를 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "손과 무릎(또는 발)으로 5피트 이상 앞으로 기어간다.",
+        "1": "손과 무릎(또는 발)으로 5피트 미만 앞으로 기어간다.",
+        "0": "손과 무릎(또는 발)으로 앞으로 기어가지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_30": {
+      "item_number": 30,
+      "title_en": "Raises Self to Standing",
+      "title_ko": "지지물을 잡고 일어서기",
+      "materials_ko": "흥미 유발 사물",
+      "position_ko": "앉은 자세",
+      "related_items": ["GM_27", "GM_30", "GM_33"],
+      "instructions_ko": "앉은 자세에서 의자·테이블 다리·보호자 등을 붙잡고 스스로 일어서는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "의자나 적절한 지지물을 잡고 선 자세로 완전히 일어선다.",
+        "1": "일어서려 시도하지만 완전히 일어나지 못한다.",
+        "0": "일어서려 시도하지 않거나 즉시 균형을 잃는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_31": {
+      "item_number": 31,
+      "title_en": "Walks Series: With Support",
+      "title_ko": "지지받으며 걷기",
+      "materials_ko": "없음",
+      "position_ko": "선 자세",
+      "related_items": ["GM_31", "GM_32", "GM_36", "GM_40"],
+      "instructions_ko": "보호자가 아동의 손을 어깨 높이로 잡고 걸어가도록 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "지지를 받으며 좋은 협응으로 4걸음 이상 걷는다.",
+        "1": "지지를 받으며 좋은 협응으로 2~3걸음 걷거나, 협응은 부족하지만 3걸음 이상 걷는다.",
+        "0": "걷지 못하거나 앞으로 나아가기 위해 전적으로 지지에 의존한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_32": {
+      "item_number": 32,
+      "title_en": "Walks Sideways With Support (Cruises)",
+      "title_ko": "지지물을 잡고 옆으로 걷기",
+      "materials_ko": "흥미 유발 사물",
+      "position_ko": "선 자세",
+      "related_items": ["GM_31", "GM_32", "GM_36", "GM_40"],
+      "instructions_ko": "가구 등 지지물 옆에 세우고 사물을 옆에 두어 가구를 짚고 옆으로 이동하는지 관찰한다(지지 없이 옆으로 걸어도 2점).",
+      "scoring_criteria_ko": {
+        "2": "지지물을 잡고 옆으로 2걸음 이상 걷는다.",
+        "1": "옆으로 걸으려 시도하지만 2걸음에 미치지 못한다.",
+        "0": "옆으로 걷지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_33": {
+      "item_number": 33,
+      "title_en": "Sits Down With Control",
+      "title_ko": "조절하며 앉기",
+      "materials_ko": "없음",
+      "position_ko": "선 자세",
+      "related_items": ["GM_27", "GM_30", "GM_33"],
+      "instructions_ko": "서 있는 상태(지지 유무 무관)에서 바닥으로 앉을 때 동작을 조절하는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "선 자세에서 앉는 전체 과정을 의도적이고 조절된 방식으로 내려앉는다.",
+        "1": "과정의 일부만 조절하며 내려앉는다(천천히 무릎을 꿇는 경우 포함).",
+        "0": "조절 없이 엉덩방아를 찧듯 털썩 주저앉는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_34": {
+      "item_number": 34,
+      "title_en": "Stands Alone",
+      "title_ko": "혼자 서 있기",
+      "materials_ko": "타이머",
+      "position_ko": "선 자세",
+      "related_items": ["GM_20", "GM_25", "GM_28", "GM_34"],
+      "instructions_ko": "보호자가 손을 잡아 세운 뒤 천천히 손을 놓아 혼자 서 있는 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "손을 놓은 뒤 혼자 5초 이상 서 있는다.",
+        "1": "손을 놓은 뒤 혼자 3~4초 서 있는다.",
+        "0": "혼자 0~2초만 서 있는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_35": {
+      "item_number": 35,
+      "title_en": "Stands Up Alone",
+      "title_ko": "누운 자세에서 지지 없이 일어서기",
+      "materials_ko": "없음",
+      "position_ko": "평평하게 바로 누운 자세(앙와위)",
+      "related_items": [],
+      "instructions_ko": "지지물이 없는 바닥에 아동을 바로 눕힌 뒤 스스로 일어나도록 유도한다(엎드림·네발기기 없이 곧장 앉아 일어서도 2점).",
+      "scoring_criteria_ko": {
+        "2": "한쪽으로 굴러(또는 곧바로 앉아) 어떤 지지물도 사용하지 않고 혼자 일어선다.",
+        "1": "엎드린 자세나 네발기기 자세를 거쳐 지지 없이 혼자 일어선다.",
+        "0": "일어나지 못하거나 지지물이 있어야만 일어선다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_36": {
+      "item_number": 36,
+      "title_en": "Walks Series: Without Support",
+      "title_ko": "지지 없이 걷기",
+      "materials_ko": "없음",
+      "position_ko": "선 자세",
+      "related_items": ["GM_31", "GM_32", "GM_36", "GM_40"],
+      "instructions_ko": "지지 없이 스스로 걷는 걸음 수와 협응·팔 자세를 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "균형용 팔 올림(가드 자세) 없이 좋은 협응으로 5걸음 이상 혼자 걷는다.",
+        "1": "지지 없이 3걸음 이상 걷지만 협응이 부족하거나 팔을 올려 균형을 잡는다.",
+        "0": "지지 없이 3걸음 미만 걷거나 보행이 비대칭적이거나 시도하지 않는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_37": {
+      "item_number": 37,
+      "title_en": "Throws Ball Forward",
+      "title_ko": "공을 앞으로 던지기",
+      "materials_ko": "작은 공",
+      "position_ko": "선 자세",
+      "related_items": ["GM_37", "GM_42", "GM_45"],
+      "instructions_ko": "작은 공을 아동에게 건네거나 던져 준 뒤 앞으로 던져 돌려주도록 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "오버핸드 또는 언더핸드 동작으로 의도적으로 공을 앞으로 던진다.",
+        "1": "앞으로 던지려 시도하지만 공이 위로 곧장 올라가거나 뒤로 간다.",
+        "0": "공을 떨어뜨리거나 굴리기만 한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_38": {
+      "item_number": 38,
+      "title_en": "Unsupported Squat",
+      "title_ko": "지지 없이 쪼그려 앉았다 일어서기",
+      "materials_ko": "흥미 유발 사물",
+      "position_ko": "선 자세",
+      "related_items": [],
+      "instructions_ko": "아동이 서 있을 때 바닥에 물건을 놓고 주워 일어서도록 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "어떤 지지도 없이 균형을 유지하며 서기→쪼그려 앉기→서기를 부드럽게 수행한다.",
+        "1": "쪼그려 앉았다 일어서지만 약간 비틀거리거나 한 손으로 바닥을 짚는 등 가벼운 지지가 필요하다.",
+        "0": "바닥에 주저앉아 물건을 줍거나 지지가 있어야만 주울 수 있다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_39": {
+      "item_number": 39,
+      "title_en": "Walks Up Stairs Series: Both Feet on Each Step Without Support",
+      "title_ko": "지지 없이 한 계단에 두 발 모아 계단 올라가기",
+      "materials_ko": "계단",
+      "position_ko": "선 자세",
+      "related_items": ["GM_39", "GM_41", "GM_44", "GM_52", "GM_54"],
+      "instructions_ko": "기지 않고 서서 계단을 올라가도록 유도한다(손은 잡지 않고 가까이서 안전만 확보). 벽·난간을 잡으면 잡지 않고 다시 시도하게 한다.",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 각 계단에 두 발을 모으며 3계단 이상 올라간다.",
+        "1": "지지(벽·난간 등)를 사용해 각 계단에 두 발을 모으며 3계단 이상 올라간다.",
+        "0": "3계단 이상 올라가지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_40": {
+      "item_number": 40,
+      "title_en": "Walks Backward",
+      "title_ko": "뒤로 걷기",
+      "materials_ko": "없음",
+      "position_ko": "선 자세",
+      "related_items": ["GM_31", "GM_32", "GM_36", "GM_40"],
+      "instructions_ko": "뒤로 걷기 시범을 보이고 아동이 지지 없이 뒤로 걷도록 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 좋은 균형으로 뒤로 3걸음 이상 걷는다.",
+        "1": "지지 없이 뒤로 2걸음 걷는다(약간의 균형 흔들림 허용).",
+        "0": "지지 없이 2걸음 미만 걷거나 1~2걸음 후 균형을 잃는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_41": {
+      "item_number": 41,
+      "title_en": "Walks Down Stairs Series: Both Feet on Each Step Without Support",
+      "title_ko": "지지 없이 한 계단에 두 발 모아 계단 내려가기",
+      "materials_ko": "계단",
+      "position_ko": "선 자세",
+      "related_items": ["GM_39", "GM_41", "GM_44", "GM_52", "GM_54"],
+      "instructions_ko": "기지 않고 서서 계단을 내려오도록 유도한다. 벽·난간을 잡으면 지지 없이 다시 시도하게 한다.",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 각 계단에 두 발을 모으며 3계단 이상 내려온다.",
+        "1": "지지를 사용해 각 계단에 두 발을 모으며 3계단 이상 내려온다.",
+        "0": "3계단 이상 내려오지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_42": {
+      "item_number": 42,
+      "title_en": "Coordinated Run",
+      "title_ko": "조화롭게 달리기",
+      "materials_ko": "큰 공",
+      "position_ko": "선 자세",
+      "related_items": ["GM_37", "GM_42", "GM_45"],
+      "instructions_ko": "바닥으로 공을 굴려 아동이 달려가 잡도록 유도하며 보폭·협응·지지 기저면을 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "빠르고 고른 보폭과 좁은 지지면으로 조화롭게 달린다.",
+        "1": "달리지만 협응이 약간 부족하거나 다소 뻣뻣하다.",
+        "0": "보폭이 불균형하거나 다리를 어깨너비 이상 벌려 달리고 넘어지며, 팔 자세 이상이나 주먹 쥠이 나타난다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_43": {
+      "item_number": 43,
+      "title_en": "Balances on Each Foot With Support",
+      "title_ko": "지지받으며 양쪽 발로 각각 한 발 서기: 2초",
+      "materials_ko": "타이머",
+      "position_ko": "선 자세",
+      "related_items": ["GM_43", "GM_49", "GM_56"],
+      "instructions_ko": "검사자가 아동의 한 손을 잡아주고 왼발·오른발을 각각 들어 한 발로 균형을 유지하는 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "한 손 지지를 받으며 왼발과 오른발 모두 각각 2초 이상 균형을 유지한다.",
+        "1": "한 손 지지를 받으며 왼발 또는 오른발 중 한쪽만 2초 이상 균형을 유지한다.",
+        "0": "양쪽 모두 2초 미만 유지하거나 한 손 잡기 이상의 추가 지지가 필요하다."
+      },
+      "bilateral": true,
+      "max_score": 2
+    },
+    "GM_44": {
+      "item_number": 44,
+      "title_en": "Jumps: Bottom Step",
+      "title_ko": "가장 아래 계단에서 뛰어내리기",
+      "materials_ko": "계단",
+      "position_ko": "선 자세",
+      "related_items": ["GM_39", "GM_41", "GM_44", "GM_52", "GM_54"],
+      "instructions_ko": "가장 아래 계단에 아동을 세우고 손을 잡지 않은 상태에서 바닥으로 뛰어내리도록 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "두 발을 모아 뛰어 양발이 동시에 공중에 뜨고 균형을 유지하며 착지한다.",
+        "1": "한 발이 앞서며 뛰어 양발이 동시에 공중에 뜨지만 균형 있게 착지하지 못한다.",
+        "0": "바닥으로 뛰지 못하거나 같은 계단에 착지하거나 걸어 내려온다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_45": {
+      "item_number": 45,
+      "title_en": "Kicks Ball",
+      "title_ko": "공 차기",
+      "materials_ko": "큰 공",
+      "position_ko": "선 자세",
+      "related_items": ["GM_37", "GM_42", "GM_45"],
+      "instructions_ko": "아동 앞에 큰 공을 두고 부드럽게 앞으로 차도록 최대 3회까지 시도하게 한다.",
+      "scoring_criteria_ko": {
+        "2": "균형을 유지하며 공을 앞쪽으로 2피트(약 61cm) 이상 찬다.",
+        "1": "공을 차지만 2피트 미만 이동하거나 차는 과정에서 균형을 잃는다.",
+        "0": "발차기 동작은 하지만 공을 헛차거나, 균형 유지를 위해 지지가 필요하다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_46": {
+      "item_number": 46,
+      "title_en": "Walks on Path: Forward",
+      "title_ko": "정해진 경로를 따라 앞으로 걷기",
+      "materials_ko": "보행 경로(스테핑 패스)",
+      "position_ko": "선 자세",
+      "related_items": ["GM_46", "GM_50", "GM_51", "GM_53", "GM_57"],
+      "instructions_ko": "바닥에 보행 경로를 깔고 시범을 보인 뒤 두 발이 경로 위에 있도록 앞으로 걷게 한다.",
+      "scoring_criteria_ko": {
+        "2": "양발을 모두 경로 위에 디디는 걸음을 2걸음 이상 포함해, 최소 1발을 경로에 유지하며 5피트 이상 걷는다.",
+        "1": "최소 1발을 경로 위에 유지하며 5피트 이상 걷는다.",
+        "0": "1발도 경로 위에 유지하지 못하거나 5피트 이상 걷지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_47": {
+      "item_number": 47,
+      "title_en": "Jumps Forward Series: 6 Inches",
+      "title_ko": "앞으로 뛰기: 6인치(15.24cm)",
+      "materials_ko": "보행 경로(스테핑 패스)",
+      "position_ko": "선 자세",
+      "related_items": ["GM_47", "GM_48", "GM_55", "GM_58"],
+      "instructions_ko": "경로 출발선에 두 발을 모으고 최대한 멀리 앞으로 뛰게 하며(최대 3회), 출발선부터 가까운 발 뒤꿈치까지 거리를 잰다(양발 체공 필수).",
+      "scoring_criteria_ko": {
+        "2": "어느 시도에서든 6인치(15.24cm) 이상 앞으로 뛴다.",
+        "1": "어느 시도에서든 1~5인치 앞으로 뛴다.",
+        "0": "어느 시도에서도 앞으로 뛰지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_48": {
+      "item_number": 48,
+      "title_en": "Jumps: Both Feet",
+      "title_ko": "양발을 공중에 띄워 뛰기",
+      "materials_ko": "없음",
+      "position_ko": "선 자세",
+      "related_items": ["GM_47", "GM_48", "GM_55", "GM_58"],
+      "instructions_ko": "서 있는 상태에서 제자리 점프 시범을 보이고 따라 뛰도록 유도한다.",
+      "scoring_criteria_ko": {
+        "2": "두 발을 모으거나 한 발이 앞서더라도 도약 중 양발이 동시에 공중에 뜬다.",
+        "1": "뛰지만 한 발만 공중에 뜬다.",
+        "0": "뛰려고 무릎을 굽히지만 양발 모두 바닥에 붙어 있다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_49": {
+      "item_number": 49,
+      "title_en": "Balances on Each Foot Without Support Series: 2 Seconds",
+      "title_ko": "지지 없이 양쪽 발로 각각 한 발 서기: 2초",
+      "materials_ko": "타이머",
+      "position_ko": "선 자세",
+      "related_items": ["GM_43", "GM_49", "GM_56"],
+      "instructions_ko": "처음에는 한 손을 잡아 왼발·오른발을 각각 들게 한 뒤, 손을 놓아 지지 없이 한 발로 균형을 유지하는 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 왼발과 오른발 모두 각각 2초 이상 균형을 유지한다.",
+        "1": "지지 없이 왼발 또는 오른발 중 한쪽만 2초 이상 균형을 유지한다.",
+        "0": "양쪽 모두 2초 미만 유지하거나 균형 유지를 위해 지지가 필요하다."
+      },
+      "bilateral": true,
+      "max_score": 2
+    },
+    "GM_50": {
+      "item_number": 50,
+      "title_en": "Walks on Tiptoes",
+      "title_ko": "발끝으로 걷기",
+      "materials_ko": "보행 경로(스테핑 패스)",
+      "position_ko": "선 자세",
+      "related_items": ["GM_46", "GM_50", "GM_51", "GM_53", "GM_57"],
+      "instructions_ko": "경로를 따라 까치발로 걷는 시범을 보이고 따라 걷게 한다(경로 밖으로 벗어나도 뒤꿈치가 바닥에 닿지 않으면 인정).",
+      "scoring_criteria_ko": {
+        "2": "뒤꿈치가 바닥에 닿지 않고 4걸음 이상 걷는다.",
+        "1": "뒤꿈치가 바닥에 닿지 않고 1~3걸음 걷는다.",
+        "0": "뒤꿈치가 바닥에 닿지 않는 걸음을 한 걸음도 걷지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_51": {
+      "item_number": 51,
+      "title_en": "Walks on Path: Backward",
+      "title_ko": "정해진 경로를 따라 뒤로 걷기",
+      "materials_ko": "보행 경로(스테핑 패스)",
+      "position_ko": "선 자세",
+      "related_items": ["GM_46", "GM_50", "GM_51", "GM_53", "GM_57"],
+      "instructions_ko": "보행 경로를 따라 작은 보폭으로 뒤로 걷는 시범을 보이고 따라 걷게 한다.",
+      "scoring_criteria_ko": {
+        "2": "경로에서 약 6인치 이내를 유지하며 5피트 이상 뒤로 걷는다.",
+        "1": "경로 가까이에서 몇 걸음 뒤로 걷는다.",
+        "0": "뒤로 걷다 비틀거리거나 지지가 필요하거나 뒤로 걷지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_52": {
+      "item_number": 52,
+      "title_en": "Walks Up Stairs Series: Alternating Feet Without Support",
+      "title_ko": "지지 없이 발을 번갈아 계단 올라가기",
+      "materials_ko": "계단",
+      "position_ko": "선 자세",
+      "related_items": ["GM_39", "GM_41", "GM_44", "GM_52", "GM_54"],
+      "instructions_ko": "지지 없이 한 계단에 한 발씩 발을 번갈아 계단을 올라가는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 발을 번갈아 3계단 이상 올라간다.",
+        "1": "지지 없이 발을 번갈아 2계단 올라간다.",
+        "0": "지지 없이 발을 번갈아 2계단 이상 올라가지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_53": {
+      "item_number": 53,
+      "title_en": "Stops From a Full Run",
+      "title_ko": "전력 질주 후 멈추기",
+      "materials_ko": "보행 경로(스테핑 패스)",
+      "position_ko": "선 자세",
+      "related_items": ["GM_46", "GM_50", "GM_51", "GM_53", "GM_57"],
+      "instructions_ko": "경로 끝까지 최대한 빠르게 달린 뒤 끝선에서 즉시 멈추게 한다(2걸음 이내 정지 실패 시 2차 시도).",
+      "scoring_criteria_ko": {
+        "2": "어느 시도에서든 경로 끝에서 2걸음 이내에 조절된 방식으로 멈춘다.",
+        "1": "어느 시도에서든 3걸음 이상에서 멈춘다(끝에서 약간 비틀거릴 수 있음).",
+        "0": "끝에서 멈추지 못하거나, 주저앉아 멈추거나, 멈추려다 균형을 잃는다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_54": {
+      "item_number": 54,
+      "title_en": "Walks Down Stairs Series: Alternating Feet Without Support",
+      "title_ko": "지지 없이 발을 번갈아 계단 내려가기",
+      "materials_ko": "계단",
+      "position_ko": "선 자세",
+      "related_items": ["GM_39", "GM_41", "GM_44", "GM_52", "GM_54"],
+      "instructions_ko": "지지 없이 한 계단에 한 발씩 발을 번갈아 계단을 내려오는지 관찰한다.",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 발을 번갈아 3계단 이상 내려온다.",
+        "1": "지지 없이 발을 번갈아 2계단 내려온다.",
+        "0": "지지 없이 발을 번갈아 2계단 이상 내려오지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_55": {
+      "item_number": 55,
+      "title_en": "Hops 5 Ft",
+      "title_ko": "한 발로 5피트(152.4cm) 뛰기",
+      "materials_ko": "보행 경로(스테핑 패스)",
+      "position_ko": "선 자세",
+      "related_items": ["GM_47", "GM_48", "GM_55", "GM_58"],
+      "instructions_ko": "경로를 따라 한 발로 깡충깡충 뛰는 시범을 보이고 따라 뛰게 한다(경로 밖으로 벗어나도 인정).",
+      "scoring_criteria_ko": {
+        "2": "한 발로 5피트(약 152cm) 이상 앞으로 뛴다.",
+        "1": "한 발로 여러 번 뛰지만 5피트 미만이다.",
+        "0": "제자리에서만 뛰거나 비틀거리거나 한 발 뛰기를 하지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_56": {
+      "item_number": 56,
+      "title_en": "Balances on Each Foot Without Support Series: 6 Seconds",
+      "title_ko": "지지 없이 양쪽 발로 각각 한 발 서기: 6초",
+      "materials_ko": "타이머",
+      "position_ko": "선 자세",
+      "related_items": ["GM_43", "GM_49", "GM_56"],
+      "instructions_ko": "처음에는 한 손을 잡아 왼발·오른발을 각각 들게 한 뒤, 손을 놓아 지지 없이 한 발로 균형을 유지하는 시간을 측정한다.",
+      "scoring_criteria_ko": {
+        "2": "지지 없이 왼발과 오른발 모두 각각 6초 이상 균형을 유지한다.",
+        "1": "지지 없이 왼발 또는 오른발 중 한쪽만 6초 이상 균형을 유지한다.",
+        "0": "양쪽 모두 6초 미만 유지하거나 균형 유지를 위해 지지가 필요하다."
+      },
+      "bilateral": true,
+      "max_score": 2
+    },
+    "GM_57": {
+      "item_number": 57,
+      "title_en": "Walks Heel to Toe",
+      "title_ko": "발꿈치와 발끝을 붙여 걷기",
+      "materials_ko": "보행 경로(스테핑 패스)",
+      "position_ko": "선 자세",
+      "related_items": ["GM_46", "GM_50", "GM_51", "GM_53", "GM_57"],
+      "instructions_ko": "경로 위에서 앞발 뒤꿈치와 뒷발 발끝이 맞닿도록 걷는 시범을 보이고 왕복 2회 시도에서 정확히 맞닿은 걸음 수를 센다.",
+      "scoring_criteria_ko": {
+        "2": "어느 시도에서든 뒤꿈치-발끝 붙이기 걸음을 6걸음 이상 완수한다.",
+        "1": "어느 시도에서든 4~5걸음 완수한다.",
+        "0": "어느 시도에서도 4걸음 이상 완수하지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    },
+    "GM_58": {
+      "item_number": 58,
+      "title_en": "Jumps Forward Series: 24 Inches",
+      "title_ko": "앞으로 뛰기: 24인치(60.96cm)",
+      "materials_ko": "보행 경로(스테핑 패스)",
+      "position_ko": "선 자세",
+      "related_items": ["GM_47", "GM_48", "GM_55", "GM_58"],
+      "instructions_ko": "경로 출발선에 두 발을 모으고 최대한 멀리 앞으로 뛰게 하며(최대 3회), 출발선부터 가까운 발 뒤꿈치까지 거리를 잰다(양발 체공 필수).",
+      "scoring_criteria_ko": {
+        "2": "어느 시도에서든 24인치(60.96cm) 이상 앞으로 뛴다.",
+        "1": "어느 시도에서든 12~23인치(30.48~58.42cm) 앞으로 뛴다.",
+        "0": "어느 시도에서도 12인치 이상 앞으로 뛰지 못한다."
+      },
+      "bilateral": false,
+      "max_score": 2
+    }
+  }
+}

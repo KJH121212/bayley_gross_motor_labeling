@@ -54,6 +54,7 @@ public class MiniAssServer
         public string Url = "";
         public bool Cached = false;
         public bool Transcoded = true;
+        public string Mode = "transcode"; // remux | transcode
         public string Codec = "h264 (yuv420p)";
         public string Error = null;
         public DateTime StartedUtc = DateTime.UtcNow;
@@ -64,6 +65,7 @@ public class MiniAssServer
         public string RelName;
         public FileInfo Info;
         public string Stem;
+        public string RelStem;
         public string FlatStem;
     }
     private TcpListener _listener;
@@ -80,7 +82,7 @@ public class MiniAssServer
         _assDir    = Path.Combine(rootDir, "ass");
         _outputDir = Path.Combine(rootDir, "output");
         _logDir    = Path.Combine(_outputDir, "logs");
-        _configDir = Path.Combine(rootDir, "config");
+        _configDir = Path.Combine(rootDir, "bayley_ref");
         if (!Directory.Exists(_outputDir)) Directory.CreateDirectory(_outputDir);
         if (!Directory.Exists(_logDir)) Directory.CreateDirectory(_logDir);
         _ffmpegPath  = FindExecutable("ffmpeg.exe");
@@ -333,26 +335,28 @@ public class MiniAssServer
         }
         if (req.Method == "GET" && req.Path == "/api/config")
         {
-            string mdPath = Path.Combine(_configDir, "bayley_4_gross_motor_subtest_ko.md");
-            if (!File.Exists(mdPath) && Directory.Exists(_configDir))
-            {
-                string[] koMds = Directory.GetFiles(_configDir, "*_ko.md");
-                if (koMds.Length > 0) mdPath = koMds[0];
-                else
-                {
-                    string[] anyMds = Directory.GetFiles(_configDir, "*.md");
-                    if (anyMds.Length > 0) mdPath = anyMds[0];
-                }
-            }
-            string mdText = File.Exists(mdPath) ? File.ReadAllText(mdPath, Encoding.UTF8) : "";
-            string mdFile = File.Exists(mdPath) ? Path.GetFileName(mdPath) : "";
+            string gmFile = "bayley_4th.json";
+            string fmFile = "bayley_4_fine_motor_subtest_ko.json";
+            string cgFile = "bayley_4_cognitive_scale_ko.json";
 
-            string agPath = Path.Combine(_configDir, "action_group.json");
-            string mkPath = Path.Combine(_configDir, "motion_ko.json");
-            string ag = File.Exists(agPath) ? File.ReadAllText(agPath, Encoding.UTF8) : "{\"actions\":{},\"clusters\":{}}";
-            string mk = File.Exists(mkPath) ? File.ReadAllText(mkPath, Encoding.UTF8) : "{}";
-            SendText(ns, 200, "OK", "application/json; charset=utf-8",
-                "{\"markdown_file\":" + JsonStr(mdFile) + ",\"markdown\":" + JsonStr(mdText) + ",\"action_group\":" + ag + ",\"motion_ko\":" + mk + "}");
+            string gmPath = Path.Combine(_configDir, gmFile);
+            string fmPath = Path.Combine(_configDir, fmFile);
+            string cgPath = Path.Combine(_configDir, cgFile);
+
+            string gmJson = File.Exists(gmPath) ? File.ReadAllText(gmPath, Encoding.UTF8) : "{}";
+            string fmJson = File.Exists(fmPath) ? File.ReadAllText(fmPath, Encoding.UTF8) : "{}";
+            string cgJson = File.Exists(cgPath) ? File.ReadAllText(cgPath, Encoding.UTF8) : "{}";
+
+            var sb = new StringBuilder();
+            sb.Append("{\"source_file\":").Append(JsonStr(File.Exists(gmPath) ? gmFile : ""));
+            sb.Append(",\"bayley_4th\":").Append(gmJson);
+            sb.Append(",\"domains\":{");
+            sb.Append("\"GM\":{\"code\":\"GM\",\"label\":\"대동작 (GM)\",\"name_en\":\"Gross Motor\",\"source_file\":").Append(JsonStr(File.Exists(gmPath) ? gmFile : "")).Append(",\"data\":").Append(gmJson).Append("},");
+            sb.Append("\"FM\":{\"code\":\"FM\",\"label\":\"소동작 (FM)\",\"name_en\":\"Fine Motor\",\"source_file\":").Append(JsonStr(File.Exists(fmPath) ? fmFile : "")).Append(",\"data\":").Append(fmJson).Append("},");
+            sb.Append("\"CG\":{\"code\":\"CG\",\"label\":\"인지 (CG)\",\"name_en\":\"Cognitive Scale\",\"source_file\":").Append(JsonStr(File.Exists(cgPath) ? cgFile : "")).Append(",\"data\":").Append(cgJson).Append("}");
+            sb.Append("},\"action_group\":{\"actions\":{},\"clusters\":{}},\"motion_ko\":{}}");
+
+            SendText(ns, 200, "OK", "application/json; charset=utf-8", sb.ToString());
             return;
         }
         if (req.Method == "GET" && req.Path == "/api/videos")
@@ -362,12 +366,13 @@ public class MiniAssServer
         }
         if (req.Method == "GET" && req.Path == "/api/ass")
         {
-            string name = SafeName(req.Query.ContainsKey("name") ? req.Query["name"] : null);
+            string rawName = req.Query.ContainsKey("name") ? req.Query["name"] : null;
             string source = req.Query.ContainsKey("source") ? req.Query["source"] : "auto";
-            if (name == null) { SendText(ns, 400, "Bad Request", "application/json; charset=utf-8", "{\"error\":\"Invalid file name\"}"); return; }
+            string outPath, refPath;
+            string name = SafeRelativePath(_outputDir, rawName, out outPath);
+            string refName = SafeRelativePath(_assDir, rawName, out refPath);
+            if (name == null || refName == null) { SendText(ns, 400, "Bad Request", "application/json; charset=utf-8", "{\"error\":\"Invalid file name\"}"); return; }
 
-            string outPath = Path.Combine(_outputDir, name);
-            string refPath = Path.Combine(_assDir, name);
             string chosenPath = null;
             string chosenSource = "none";
 
@@ -395,7 +400,8 @@ public class MiniAssServer
         }
         if (req.Method == "POST" && req.Path == "/api/ass")
         {
-            string name = SafeName(req.Query.ContainsKey("name") ? req.Query["name"] : null);
+            string full;
+            string name = SafeRelativePath(_outputDir, req.Query.ContainsKey("name") ? req.Query["name"] : null, out full);
             string videoName = req.Query.ContainsKey("video") ? req.Query["video"] : "";
             string segCount = req.Query.ContainsKey("segments") ? req.Query["segments"] : "?";
             string fpsStr = req.Query.ContainsKey("fps") ? req.Query["fps"] : "";
@@ -407,7 +413,9 @@ public class MiniAssServer
                 return;
             }
             string text = Encoding.UTF8.GetString(req.Body);
-            string full = Path.Combine(_outputDir, name);
+            string parentDir = Path.GetDirectoryName(full);
+            if (!string.IsNullOrEmpty(parentDir) && !Directory.Exists(parentDir))
+                Directory.CreateDirectory(parentDir);
             File.WriteAllText(full, text, new UTF8Encoding(false));
 
             string detail = string.Format("output/{0} | video={1} | fps={2} | segments={3} | {4}",
@@ -493,7 +501,8 @@ public class MiniAssServer
 
     private static string MatchAssFile(List<string> list, string stem, double fps)
     {
-        if (list.Contains(stem + ".ass")) return stem + ".ass";
+        foreach (var af in list)
+            if (af.Equals(stem + ".ass", StringComparison.OrdinalIgnoreCase)) return af;
         if (fps > 0)
         {
             string fpsTag = stem + "_" + Math.Round(fps) + "fps.ass";
@@ -504,10 +513,6 @@ public class MiniAssServer
         {
             if (Regex.IsMatch(af, "^" + Regex.Escape(stem) + @"_\d+(?:\.\d+)?fps\.ass$", RegexOptions.IgnoreCase))
                 return af;
-        }
-        foreach (var af in list)
-        {
-            if (af.StartsWith(stem, StringComparison.OrdinalIgnoreCase)) return af;
         }
         return null;
     }
@@ -682,6 +687,9 @@ public class MiniAssServer
         public double Fps = 0;
         public double Duration = 0;
         public bool Compatible = true;
+        public bool TryDirect = false;
+        public bool CanRemux = false;
+        public bool AudioCompatible = true;
     }
 
     private static double ParseRational(string s)
@@ -701,24 +709,75 @@ public class MiniAssServer
         return 0;
     }
 
-    private static bool IsBrowserCompatible(string ext, string vCodec, string pixFmt, string aCodec)
+    private static void ClassifyPlayback(string ext, VideoProbe info)
     {
-        string vc = (vCodec ?? "").ToLowerInvariant();
-        string pf = (pixFmt ?? "").ToLowerInvariant();
-        string ac = (aCodec ?? "").ToLowerInvariant();
+        string vc = (info.Codec ?? "").ToLowerInvariant();
+        string pf = (info.PixFmt ?? "").ToLowerInvariant();
+        string ac = (info.AudioCodec ?? "").ToLowerInvariant();
         bool audioOk = string.IsNullOrEmpty(ac) || ac == "aac" || ac == "mp3" || ac == "opus";
+        bool h264PixOk = string.IsNullOrEmpty(pf) || pf == "yuv420p" || pf == "yuvj420p";
+
+        info.AudioCompatible = audioOk;
+        info.TryDirect = false;
+        info.CanRemux = false;
 
         if (ext == ".mp4" || ext == ".m4v")
         {
-            bool pixOk = string.IsNullOrEmpty(pf) || pf == "yuv420p" || pf == "yuvj420p";
-            return vc == "h264" && pixOk && audioOk;
+            if (vc == "h264" && h264PixOk && audioOk)
+            {
+                info.Compatible = true;
+                return;
+            }
+            if ((vc == "hevc" || vc == "h265" || vc == "av1" || vc == "vp9") && audioOk)
+            {
+                info.Compatible = true;
+                info.TryDirect = true;
+                return;
+            }
+            if (vc == "h264" && h264PixOk && !audioOk)
+            {
+                info.Compatible = false;
+                info.CanRemux = true;
+                return;
+            }
+            info.Compatible = false;
+            return;
+        }
+        if (ext == ".mov")
+        {
+            if ((vc == "h264" && h264PixOk) || vc == "hevc" || vc == "h265")
+            {
+                if (audioOk)
+                {
+                    info.Compatible = true;
+                    info.TryDirect = true;
+                    info.CanRemux = (vc == "h264" && h264PixOk);
+                    return;
+                }
+                if (vc == "h264" && h264PixOk)
+                {
+                    info.Compatible = false;
+                    info.CanRemux = true;
+                    return;
+                }
+            }
+            info.Compatible = false;
+            return;
         }
         if (ext == ".webm")
         {
             bool wAudioOk = string.IsNullOrEmpty(ac) || ac == "opus" || ac == "vorbis";
-            return (vc == "vp8" || vc == "vp9" || vc == "av1") && wAudioOk;
+            info.AudioCompatible = wAudioOk;
+            info.Compatible = (vc == "vp8" || vc == "vp9" || vc == "av1") && wAudioOk;
+            return;
         }
-        return false;
+        if (vc == "h264" && h264PixOk)
+        {
+            info.Compatible = false;
+            info.CanRemux = true;
+            return;
+        }
+        info.Compatible = false;
     }
 
     private VideoProbe ProbeVideo(string filePath)
@@ -788,14 +847,14 @@ public class MiniAssServer
         }
 
         if (!string.IsNullOrEmpty(info.Codec))
-            info.Compatible = IsBrowserCompatible(ext, info.Codec, info.PixFmt, info.AudioCodec);
+            ClassifyPlayback(ext, info);
         else
-            info.Compatible = (ext == ".mp4" || ext == ".webm" || ext == ".m4v");
+            info.Compatible = (ext == ".mp4" || ext == ".webm" || ext == ".m4v" || ext == ".mov");
 
         return info;
     }
 
-    private string SafeRelativeVideoPath(string rawRel, out string fullPath)
+    private static string SafeRelativePath(string baseDir, string rawRel, out string fullPath)
     {
         fullPath = null;
         if (string.IsNullOrWhiteSpace(rawRel)) return null;
@@ -810,12 +869,17 @@ public class MiniAssServer
             if (s.IndexOfAny(badChars) >= 0) return null;
         }
         string cleanRel = string.Join("/", segs);
-        string rootFull = Path.GetFullPath(_videoDir);
+        string rootFull = Path.GetFullPath(baseDir);
         if (!rootFull.EndsWith(Path.DirectorySeparatorChar.ToString())) rootFull += Path.DirectorySeparatorChar;
-        string cand = Path.GetFullPath(Path.Combine(_videoDir, cleanRel.Replace('/', Path.DirectorySeparatorChar)));
+        string cand = Path.GetFullPath(Path.Combine(baseDir, cleanRel.Replace('/', Path.DirectorySeparatorChar)));
         if (!cand.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase)) return null;
         fullPath = cand;
         return cleanRel;
+    }
+
+    private string SafeRelativeVideoPath(string rawRel, out string fullPath)
+    {
+        return SafeRelativePath(_videoDir, rawRel, out fullPath);
     }
 
     private string FormatJobJson(TranscodeJob job, int queuePos)
@@ -830,6 +894,7 @@ public class MiniAssServer
             + ",\"speed\":" + JsonStr(job.Speed)
             + ",\"elapsedSec\":" + elapsed.ToString("0.0", CultureInfo.InvariantCulture)
             + ",\"transcoded\":" + (job.Transcoded ? "true" : "false")
+            + ",\"mode\":" + JsonStr(job.Mode)
             + ",\"cached\":" + (job.Cached ? "true" : "false")
             + ",\"url\":" + JsonStr(job.Url)
             + ",\"codec\":" + JsonStr(job.Codec)
@@ -952,8 +1017,9 @@ public class MiniAssServer
                 TotalSec = probe.Duration,
                 Speed = "",
                 Transcoded = true,
+                Mode = probe.CanRemux ? "remux" : "transcode",
                 Cached = false,
-                Codec = "h264 (yuv420p)",
+                Codec = probe.CanRemux ? "h264 (copy)" : "h264 (yuv420p)",
                 StartedUtc = DateTime.UtcNow
             };
             _jobs[relName] = job;
@@ -992,6 +1058,69 @@ public class MiniAssServer
         lock (_transcodeLock) { _workerRunning = false; }
     }
 
+    private bool ExecuteFfmpeg(TranscodeJob job, string args, string tmpPath, out string stderrOut, out int exitCode)
+    {
+        stderrOut = "";
+        exitCode = -1;
+        var psi = new ProcessStartInfo();
+        psi.FileName = _ffmpegPath;
+        psi.Arguments = args;
+        psi.UseShellExecute = false;
+        psi.RedirectStandardOutput = true;
+        psi.RedirectStandardError = true;
+        psi.CreateNoWindow = true;
+
+        var errBuf = new StringBuilder();
+        using (var proc = Process.Start(psi))
+        {
+            lock (_transcodeLock) { _activeFfmpeg = proc; }
+            proc.ErrorDataReceived += (s, ev) =>
+            {
+                if (ev.Data != null && errBuf.Length < 4000)
+                    errBuf.AppendLine(ev.Data);
+            };
+            proc.BeginErrorReadLine();
+
+            string line;
+            while ((line = proc.StandardOutput.ReadLine()) != null)
+            {
+                int eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                string k = line.Substring(0, eq).Trim();
+                string v = line.Substring(eq + 1).Trim();
+                if (k == "out_time_us" || k == "out_time_ms")
+                {
+                    long us;
+                    if (long.TryParse(v, out us) && us >= 0)
+                    {
+                        double sec = us / 1000000.0;
+                        job.OutSec = sec;
+                        if (job.TotalSec > 0)
+                        {
+                            double pct = (sec / job.TotalSec) * 100.0;
+                            if (pct > 99.5) pct = 99.5;
+                            if (pct < 0) pct = 0;
+                            job.Percent = pct;
+                        }
+                    }
+                }
+                else if (k == "speed")
+                {
+                    if (v != "N/A") job.Speed = v;
+                }
+                else if (k == "progress" && v == "end")
+                {
+                    job.Percent = 99.5;
+                }
+            }
+            proc.WaitForExit();
+            lock (_transcodeLock) { if (_activeFfmpeg == proc) _activeFfmpeg = null; }
+            exitCode = proc.ExitCode;
+            stderrOut = errBuf.ToString();
+            return _running && exitCode == 0 && File.Exists(tmpPath) && new FileInfo(tmpPath).Length > 0;
+        }
+    }
+
     private void RunTranscodeJob(TranscodeJob job)
     {
         if (File.Exists(job.CachePath) && new FileInfo(job.CachePath).Length > 0)
@@ -1004,87 +1133,63 @@ public class MiniAssServer
         }
         string tmpPath = job.CachePath + ".tmp.mp4";
         var sw = Stopwatch.StartNew();
-        WriteLog("INFO", "TRANSCODE", string.Format("Start {0} ({1}/{2}, {3:0.1}s) -> H.264 yuv420p", job.VideoName, job.Probe.Codec, job.Probe.PixFmt, job.Probe.Duration));
         try
         {
             if (!Directory.Exists(_cacheDir)) Directory.CreateDirectory(_cacheDir);
             if (File.Exists(tmpPath)) File.Delete(tmpPath);
 
-            var psi = new ProcessStartInfo();
-            psi.FileName = _ffmpegPath;
-            psi.Arguments = "-y -i \"" + job.SrcPath + "\" -map 0:v:0 -map 0:a:0? -vf \"scale=trunc(iw/2)*2:trunc(ih/2)*2\" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -g 30 -keyint_min 15 -movflags +faststart -c:a aac -b:a 128k -progress pipe:1 -nostats \"" + tmpPath + "\"";
-            psi.UseShellExecute = false;
-            psi.RedirectStandardOutput = true;
-            psi.RedirectStandardError = true;
-            psi.CreateNoWindow = true;
+            bool ok = false;
+            string stderr = "";
+            int exitCode = -1;
 
-            var errBuf = new StringBuilder();
-            using (var proc = Process.Start(psi))
+            if (job.Probe != null && job.Probe.CanRemux)
             {
-                lock (_transcodeLock) { _activeFfmpeg = proc; }
-                proc.ErrorDataReceived += (s, ev) =>
+                job.Mode = "remux";
+                job.Codec = "h264 (copy)";
+                string audioArgs = job.Probe.AudioCompatible ? "-c:a copy" : "-c:a aac -b:a 128k";
+                string remuxArgs = "-y -i \"" + job.SrcPath + "\" -map 0:v:0 -map 0:a:0? -c:v copy " + audioArgs + " -movflags +faststart -progress pipe:1 -nostats \"" + tmpPath + "\"";
+                WriteLog("INFO", "REMUX", string.Format("Start {0} ({1}/{2}, audio={3}, {4:0.1}s) -> MP4 copy", job.VideoName, job.Probe.Codec, job.Probe.PixFmt, job.Probe.AudioCodec, job.Probe.Duration));
+                ok = ExecuteFfmpeg(job, remuxArgs, tmpPath, out stderr, out exitCode);
+                if (!ok && _running)
                 {
-                    if (ev.Data != null && errBuf.Length < 4000)
-                        errBuf.AppendLine(ev.Data);
-                };
-                proc.BeginErrorReadLine();
+                    WriteLog("WARN", "REMUX", string.Format("Remux failed for {0} (code {1}), falling back to H.264 re-encode", job.VideoName, exitCode));
+                    try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
+                    job.Percent = 0;
+                    job.OutSec = 0;
+                    job.Speed = "";
+                }
+            }
 
-                string line;
-                while ((line = proc.StandardOutput.ReadLine()) != null)
-                {
-                    int eq = line.IndexOf('=');
-                    if (eq <= 0) continue;
-                    string k = line.Substring(0, eq).Trim();
-                    string v = line.Substring(eq + 1).Trim();
-                    if (k == "out_time_us" || k == "out_time_ms")
-                    {
-                        long us;
-                        if (long.TryParse(v, out us) && us >= 0)
-                        {
-                            double sec = us / 1000000.0;
-                            job.OutSec = sec;
-                            if (job.TotalSec > 0)
-                            {
-                                double pct = (sec / job.TotalSec) * 100.0;
-                                if (pct > 99.5) pct = 99.5;
-                                if (pct < 0) pct = 0;
-                                job.Percent = pct;
-                            }
-                        }
-                    }
-                    else if (k == "speed")
-                    {
-                        if (v != "N/A") job.Speed = v;
-                    }
-                    else if (k == "progress" && v == "end")
-                    {
-                        job.Percent = 99.5;
-                    }
-                }
-                proc.WaitForExit();
-                lock (_transcodeLock) { if (_activeFfmpeg == proc) _activeFfmpeg = null; }
-                if (!_running)
-                {
-                    job.Error = "서버 종료로 변환이 중단되었습니다.";
-                    job.State = "error";
-                }
-                else if (proc.ExitCode != 0 || !File.Exists(tmpPath) || new FileInfo(tmpPath).Length == 0)
-                {
-                    string stderr = errBuf.ToString();
-                    job.Error = "ffmpeg 변환 실패 (code " + proc.ExitCode + ")";
-                    job.State = "error";
-                    WriteLog("ERROR", "TRANSCODE", job.Error + ": " + (stderr.Length > 300 ? stderr.Substring(stderr.Length - 300) : stderr));
-                }
-                else
-                {
-                    if (File.Exists(job.CachePath)) File.Delete(job.CachePath);
-                    File.Move(tmpPath, job.CachePath);
-                    job.Percent = 100.0;
-                    if (job.TotalSec > 0) job.OutSec = job.TotalSec;
-                    job.Url = "/video-cache/" + Uri.EscapeDataString(job.CacheName);
-                    job.State = "done";
-                    WriteLog("INFO", "TRANSCODE", string.Format("Done {0} -> .web_cache/{1} ({2:0.1}s)", job.VideoName, job.CacheName, sw.Elapsed.TotalSeconds));
-                }
+            if (!ok && _running)
+            {
+                job.Mode = "transcode";
+                job.Codec = "h264 (yuv420p)";
+                string transcodeArgs = "-y -i \"" + job.SrcPath + "\" -map 0:v:0 -map 0:a:0? -vf \"scale=trunc(iw/2)*2:trunc(ih/2)*2\" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -g 30 -keyint_min 15 -movflags +faststart -c:a aac -b:a 128k -progress pipe:1 -nostats \"" + tmpPath + "\"";
+                WriteLog("INFO", "TRANSCODE", string.Format("Start {0} ({1}/{2}, {3:0.1}s) -> H.264 yuv420p", job.VideoName, job.Probe.Codec, job.Probe.PixFmt, job.Probe.Duration));
+                ok = ExecuteFfmpeg(job, transcodeArgs, tmpPath, out stderr, out exitCode);
+            }
+
+            if (!_running)
+            {
+                job.Error = "서버 종료로 변환이 중단되었습니다.";
+                job.State = "error";
+            }
+            else if (!ok)
+            {
+                job.Error = "ffmpeg 변환 실패 (code " + exitCode + ")";
+                job.State = "error";
+                WriteLog("ERROR", "TRANSCODE", job.Error + ": " + (stderr.Length > 300 ? stderr.Substring(stderr.Length - 300) : stderr));
+            }
+            else
+            {
+                if (File.Exists(job.CachePath)) File.Delete(job.CachePath);
+                File.Move(tmpPath, job.CachePath);
+                job.Percent = 100.0;
+                if (job.TotalSec > 0) job.OutSec = job.TotalSec;
+                job.Url = "/video-cache/" + Uri.EscapeDataString(job.CacheName);
+                job.State = "done";
+                string tag = job.Mode == "remux" ? "REMUX" : "TRANSCODE";
+                WriteLog("INFO", tag, string.Format("Done {0} -> .web_cache/{1} ({2:0.1}s)", job.VideoName, job.CacheName, sw.Elapsed.TotalSeconds));
             }
         }
         catch (Exception ex)
@@ -1157,7 +1262,7 @@ public class MiniAssServer
                 string stem = Path.GetFileNameWithoutExtension(fi.Name);
                 string relNoExt = string.IsNullOrEmpty(relPrefix) ? stem : (relPrefix + "/" + stem);
                 string flatStem = Regex.Replace(relNoExt, @"[/\\]+", "_");
-                list.Add(new VideoFileEntry { RelName = rel, Info = fi, Stem = stem, FlatStem = flatStem });
+                list.Add(new VideoFileEntry { RelName = rel, Info = fi, Stem = stem, RelStem = relNoExt, FlatStem = flatStem });
             }
             foreach (var sub in Directory.GetDirectories(dir))
             {
@@ -1170,15 +1275,35 @@ public class MiniAssServer
         catch { }
     }
 
+    private void CollectAssRecursive(string dir, string relPrefix, List<string> list, bool skipLogs)
+    {
+        try
+        {
+            foreach (var f in Directory.GetFiles(dir, "*.ass"))
+            {
+                string name = Path.GetFileName(f);
+                string rel = string.IsNullOrEmpty(relPrefix) ? name : (relPrefix + "/" + name);
+                list.Add(rel);
+            }
+            foreach (var sub in Directory.GetDirectories(dir))
+            {
+                string subName = Path.GetFileName(sub);
+                if (string.IsNullOrEmpty(subName) || subName.StartsWith(".")) continue;
+                if (skipLogs && string.IsNullOrEmpty(relPrefix) && subName.Equals("logs", StringComparison.OrdinalIgnoreCase)) continue;
+                string nextPrefix = string.IsNullOrEmpty(relPrefix) ? subName : (relPrefix + "/" + subName);
+                CollectAssRecursive(sub, nextPrefix, list, skipLogs);
+            }
+        }
+        catch { }
+    }
+
     private void SendVideosJson(NetworkStream ns)
     {
         var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp4", ".webm", ".mov", ".mkv", ".avi", ".m4v", ".ts", ".mts", ".wmv", ".flv", ".3gp", ".mpg", ".mpeg" };
         var outAss = new List<string>();
         var refAss = new List<string>();
-        if (Directory.Exists(_outputDir))
-            foreach (var f in Directory.GetFiles(_outputDir, "*.ass")) outAss.Add(Path.GetFileName(f));
-        if (Directory.Exists(_assDir))
-            foreach (var f in Directory.GetFiles(_assDir, "*.ass")) refAss.Add(Path.GetFileName(f));
+        if (Directory.Exists(_outputDir)) CollectAssRecursive(_outputDir, "", outAss, true);
+        if (Directory.Exists(_assDir)) CollectAssRecursive(_assDir, "", refAss, false);
         outAss.Sort(StringComparer.OrdinalIgnoreCase);
         refAss.Sort(StringComparer.OrdinalIgnoreCase);
 
@@ -1205,13 +1330,17 @@ public class MiniAssServer
                 var probe = ProbeVideo(fi.FullName);
                 double fps = probe.Fps;
                 bool dupStem = stemCounts[entry.Stem] > 1;
-                string primaryStem = dupStem ? entry.FlatStem : entry.Stem;
 
-                string outMatch = MatchAssFile(outAss, entry.FlatStem, fps) ?? (!dupStem ? MatchAssFile(outAss, entry.Stem, fps) : null);
-                string refMatch = MatchAssFile(refAss, entry.FlatStem, fps) ?? (!dupStem ? MatchAssFile(refAss, entry.Stem, fps) : null);
+                // Prefer mirrored folder path (e.g. raw/p07_gross_motor_1.ass), fall back to legacy flat/root match
+                string outMatch = MatchAssFile(outAss, entry.RelStem, fps)
+                    ?? MatchAssFile(outAss, entry.FlatStem, fps)
+                    ?? (!dupStem ? MatchAssFile(outAss, entry.Stem, fps) : null);
+                string refMatch = MatchAssFile(refAss, entry.RelStem, fps)
+                    ?? MatchAssFile(refAss, entry.FlatStem, fps)
+                    ?? (!dupStem ? MatchAssFile(refAss, entry.Stem, fps) : null);
                 string loadFile = outMatch ?? refMatch;
                 string loadSource = outMatch != null ? "output" : (refMatch != null ? "ass" : "none");
-                string defAss = outMatch ?? refMatch ?? (primaryStem + ".ass");
+                string defAss = outMatch ?? (entry.RelStem + ".ass");
 
                 // Automatically enqueue incompatible videos for background sequential pre-transcoding
                 if (!probe.Compatible && HasFfmpeg)
@@ -1224,12 +1353,14 @@ public class MiniAssServer
                 first = false;
                 sb.Append("{")
                   .Append("\"name\":").Append(JsonStr(entry.RelName)).Append(",")
-                  .Append("\"stem\":").Append(JsonStr(primaryStem)).Append(",")
+                  .Append("\"stem\":").Append(JsonStr(entry.RelStem)).Append(",")
                   .Append("\"size\":").Append(fi.Length).Append(",")
                   .Append("\"fps\":").Append(fps.ToString(CultureInfo.InvariantCulture)).Append(",")
                   .Append("\"codec\":").Append(JsonStr(probe.Codec)).Append(",")
                   .Append("\"pixFmt\":").Append(JsonStr(probe.PixFmt)).Append(",")
                   .Append("\"compatible\":").Append(probe.Compatible ? "true" : "false").Append(",")
+                  .Append("\"tryDirect\":").Append(probe.TryDirect ? "true" : "false").Append(",")
+                  .Append("\"canRemux\":").Append(probe.CanRemux ? "true" : "false").Append(",")
                   .Append("\"outputAss\":").Append(outMatch == null ? "null" : JsonStr(outMatch)).Append(",")
                   .Append("\"refAss\":").Append(refMatch == null ? "null" : JsonStr(refMatch)).Append(",")
                   .Append("\"loadFile\":").Append(loadFile == null ? "null" : JsonStr(loadFile)).Append(",")
@@ -1376,7 +1507,7 @@ if (-not $server.Start($Port)) {
 
 $url = "http://127.0.0.1:$($server.Port)/"
 Write-Host "=====================================================" -ForegroundColor Cyan
-Write-Host " Bayley Gross Motor ASS Annotator" -ForegroundColor Green
+Write-Host " Bayley-4 ASS Annotator (GM / FM / CG)" -ForegroundColor Green
 Write-Host " URL    : $url" -ForegroundColor Yellow
 Write-Host " Output : $(Join-Path $RootDir 'output')"
 Write-Host " Logs   : $(Join-Path $RootDir 'output\logs')"
